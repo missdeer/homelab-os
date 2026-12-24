@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"sort"
@@ -82,6 +83,8 @@ type SiteConfig struct {
 
 	// Additional VPN client addresses per HTTPS console host, outside the device LAN.
 	HTTPSProxyClients map[string][]string `json:"httpsProxyClients,omitempty"`
+	// For these hosts the listed subnets replace all default and extra clients.
+	HTTPSProxySubnets map[string][]netip.Prefix `json:"httpsProxySubnets,omitempty"`
 
 	// EscapeInterface is an out-of-band management port that device restrictions never cover.
 	EscapeInterface string                   `json:"escapeInterface,omitempty"`
@@ -212,13 +215,13 @@ func (s *SiteConfig) normalize() {
 
 	s.allowedHostSet = make(map[string]bool, len(s.AllowedHosts)+len(s.SpeedHosts)+5)
 	for _, h := range s.AllowedHosts {
-		if norm := normalizeHost(h); norm != "" {
+		if norm := NormalizeHost(h); norm != "" {
 			s.allowedHostSet[norm] = true
 		}
 	}
 	s.speedHostSet = make(map[string]bool, len(s.SpeedHosts))
 	for _, h := range s.SpeedHosts {
-		if norm := normalizeHost(h); norm != "" {
+		if norm := NormalizeHost(h); norm != "" {
 			s.speedHostSet[norm] = true
 			s.allowedHostSet[norm] = true
 		}
@@ -282,7 +285,8 @@ func (s *SiteConfig) normalize() {
 	})
 }
 
-func normalizeHost(raw string) string {
+// NormalizeHost uses the same host key for console and proxy access checks.
+func NormalizeHost(raw string) string {
 	h := strings.ToLower(strings.TrimSpace(raw))
 	if host, _, err := net.SplitHostPort(h); err == nil {
 		h = host
@@ -402,7 +406,7 @@ func (s *SiteConfig) LANBroadcastIPv4() string {
 // When AllowedHosts/SpeedHosts/GatewayIP are empty (or config is corrupt), ONLY loopback
 // (localhost, 127.0.0.1, ::1) is permitted to prevent DNS rebinding.
 func (s *SiteConfig) IsAllowedHost(host string) bool {
-	h := normalizeHost(host)
+	h := NormalizeHost(host)
 	if h == "" {
 		return false
 	}
@@ -418,7 +422,7 @@ func (s *SiteConfig) IsAllowedHost(host string) bool {
 
 // IsSpeedHost reports whether host is a dedicated speedtest host.
 func (s *SiteConfig) IsSpeedHost(host string) bool {
-	h := normalizeHost(host)
+	h := NormalizeHost(host)
 	if h == "" {
 		return false
 	}
@@ -471,10 +475,10 @@ func (s *SiteConfig) ProtectedRewriteDomains() []string {
 			add(d)
 		}
 		for _, h := range s.AllowedHosts {
-			add(normalizeHost(h))
+			add(NormalizeHost(h))
 		}
 		for _, h := range s.SpeedHosts {
-			add(normalizeHost(h))
+			add(NormalizeHost(h))
 		}
 	}
 	for _, d := range base {

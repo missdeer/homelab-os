@@ -61,6 +61,49 @@ func TestHTTPSProxyClients(t *testing.T) {
 	}
 }
 
+func TestHTTPSProxySubnets(t *testing.T) {
+	site := installTestSite(t)
+	if err := json.Unmarshal([]byte(`{
+		"httpsProxyClients":{"console.example":["fd00:2::9"]},
+		"httpsProxySubnets":{"console.example":["fd00:1::/64","fd00:3::/64"],"homelab.example":[]}
+	}`), site); err != nil {
+		t.Fatal(err)
+	}
+	mw := securityMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	for _, tc := range []struct {
+		host, peer, forwarded string
+		want                  int
+	}{
+		{"CONSOLE.example:443", "127.0.0.1", "fd00:1::1", 204},
+		{"console.example", "::1", "fd00:3::fe", 204},
+		{"console.example", "127.0.0.1", "fd00:2::9", 403},
+		{"console.example", "127.0.0.1", "fd00:1::1, fd00:4::1", 403},
+		{"console.example", "127.0.0.1", "100.64.0.7", 403},
+		{"[console.example]", "127.0.0.1", "100.64.0.7", 403},
+		{"[console.example:443]", "127.0.0.1", "100.64.0.7", 403},
+		{"console.example", "127.0.0.1", "192.0.2.3", 403},
+		{"console.example", "127.0.0.1", "127.0.0.1", 403},
+		{"console.example", "127.0.0.1", "", 403},
+		{"console.example", "fd00:1::1", "fd00:1::1", 403},
+		{"homelab.example", "127.0.0.1", "192.0.2.3", 403},
+		{"speed.example", "127.0.0.1", "100.64.0.7", 204},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host, r.RemoteAddr = tc.host, net.JoinHostPort(tc.peer, "1234")
+		r.Header.Set("X-Forwarded-For", tc.forwarded)
+		w := httptest.NewRecorder()
+		mw.ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Errorf("%+v: got %d %s", tc, w.Code, w.Body.String())
+		}
+	}
+	if isLANClientIP("fd00:1::1", site) {
+		t.Error("console subnet became a LAN subnet")
+	}
+}
+
 func TestSpeedHostLockoutAndRateLimit(t *testing.T) {
 	installTestSite(t)
 	dir := t.TempDir()

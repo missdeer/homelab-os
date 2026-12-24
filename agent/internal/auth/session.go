@@ -287,11 +287,7 @@ func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
 
 func (m *Manager) Middleware(next http.Handler, deps Deps) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host := strings.ToLower(r.Host)
-		if h, _, e := net.SplitHostPort(host); e == nil {
-			host = h
-		}
-		if deps.site().IsSpeedHost(host) || IsExemptPath(r.URL.Path) {
+		if deps.site().IsSpeedHost(r.Host) || IsExemptPath(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
 		}

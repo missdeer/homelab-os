@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -189,14 +190,13 @@ func securityMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		site := activeSite()
 		ip, direct := clientIPHop(r)
-		host := strings.ToLower(r.Host)
-		if h, _, e := net.SplitHostPort(host); e == nil {
-			host = h
-		}
+		host := config.NormalizeHost(r.Host)
 		// A local TLS terminator must append its actual peer to X-Forwarded-For.
 		// Extra VPN addresses grant access only to this host, never LAN membership.
 		allowed := isPrivateClientIPForSite(ip, site)
-		if clients, ok := site.HTTPSProxyClients[host]; ok && !site.IsCorrupt() {
+		clients, extra := site.HTTPSProxyClients[host]
+		subnets, restricted := site.HTTPSProxySubnets[host]
+		if (extra || restricted) && !site.IsCorrupt() {
 			_, peer := httpx.DirectPeerIP(r)
 			if !peer.IsLoopback() || direct {
 				writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "local proxy required")
@@ -208,9 +208,20 @@ func securityMiddleware(next http.Handler) http.Handler {
 			}
 			// Pin the public scheme for exact Origin checks and Secure cookies.
 			r.Header.Set("X-Forwarded-Proto", "https")
-			allowed = allowed || net.ParseIP(ip).IsPrivate() && slices.Contains(clients, ip)
+			if restricted {
+				addr, _ := netip.ParseAddr(ip)
+				allowed = addr.IsPrivate() && slices.ContainsFunc(subnets, func(p netip.Prefix) bool {
+					return p == p.Masked() && p.Addr().IsPrivate() && p.Contains(addr)
+				})
+			} else {
+				allowed = allowed || net.ParseIP(ip).IsPrivate() && slices.Contains(clients, ip)
+			}
 		}
 		if !allowed {
+			if restricted {
+				writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "client outside allowed console subnets")
+				return
+			}
 			writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "access restricted to home LAN and Tailscale")
 			return
 		}
@@ -230,11 +241,11 @@ func securityMiddleware(next http.Handler) http.Handler {
 		}
 
 		// 2. Scope speedtest hosts strictly to LAN speedtest + read-only history (zero admin, write-history, or proxy-mutating surface)
-		if !site.IsAllowedHost(host) {
+		if !site.IsAllowedHost(r.Host) {
 			writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "unrecognized console host")
 			return
 		}
-		isSpeedHost := site.IsSpeedHost(host)
+		isSpeedHost := site.IsSpeedHost(r.Host)
 		if isSpeedHost && !isSpeedHostAllowed(r.Method, r.URL.Path) {
 			writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "forbidden on speedtest host")
 			return
