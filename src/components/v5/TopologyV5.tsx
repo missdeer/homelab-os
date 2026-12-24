@@ -83,14 +83,14 @@ export function TopologyV5({ snap: snapProp, subTab, onSubTabChange, onSelectCli
       { id: "5g" as ScopeFilter, label: "5 GHz", count: counts.g5 },
       { id: "2.4g" as ScopeFilter, label: "2.4 GHz", count: counts.g24 },
       { id: "iot" as ScopeFilter, label: tr("IoT 专网"), count: counts.iot },
-      { id: "wired" as ScopeFilter, label: tr("有线直连"), count: counts.wired },
+      { id: "wired" as ScopeFilter, label: snap.router.remoteGateway ? tr("有线") : tr("有线直连"), count: counts.wired },
       ...snap.apNodes.map((ap) => ({
         id: `ap:${ap.id}` as ScopeFilter,
         label: ap.name || ap.id,
         count: counts.apCounts[ap.id] ?? 0,
       })),
     ],
-    [counts, snap.apNodes],
+    [counts, snap.apNodes, snap.router.remoteGateway],
   );
 
   const selectedApId = scope.startsWith("ap:") ? scope.slice(3) : null;

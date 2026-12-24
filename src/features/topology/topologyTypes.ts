@@ -171,7 +171,7 @@ export function classifyLivingSsid(c: ClientDevice): { key: SsidBucketKey; label
   const ssid = (c.ssid || "").trim();
   const lower = ssid.toLowerCase();
   if (c.band === "wired" || c.uplinkNodeId === "router") {
-    return { key: "wired", label: tr("有线直连 (ETH)"), badge: "ETH", color: "var(--u5-blue)" };
+    return { key: "wired", label: c.uplinkNodeId ? tr("有线直连 (ETH)") : tr("有线"), badge: "ETH", color: "var(--u5-blue)" };
   }
   if (lower.includes("iot5g")) {
     return { key: "iot-5g", label: ssid || "IoT 5G", badge: "IoT5G", color: "var(--u5-warn)" };

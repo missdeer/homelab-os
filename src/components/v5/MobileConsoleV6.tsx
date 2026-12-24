@@ -137,7 +137,7 @@ export function MobileConsoleV6({ snap, unreadAlarms, onNavigate }: MobileConsol
   const upPorts = ports.filter((p) => p.status !== "down").length;
   const runningDocker = docker.filter((d) => d.status === "running").length;
   const tempStr = typeof tempC === "number" && tempC > 0 ? `${Math.round(tempC)}°C` : "";
-  const wirelessCount = clients.filter((c) => c.online && c.band !== "wired").length;
+  const wirelessCount = clients.filter((c) => c.online && (c.band === "5g" || c.band === "2.4g" || c.band === "iot")).length;
   const storageUsedPct = (() => {
     const dataDrives = storage.filter((d) => !d.mountPoint || d.mountPoint !== "/");
     const total = dataDrives.reduce((s, d) => s + (d.totalGb || 0), 0);

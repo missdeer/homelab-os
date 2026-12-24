@@ -4,6 +4,7 @@ import {
   IconExternalLink as ExternalLink,
   IconHistory as History,
   IconLock as Lock,
+  IconNetwork as Network,
   IconPencil as Pencil,
   IconRadio as Radio,
   IconSliders as Sliders,
@@ -58,6 +59,8 @@ export function ClientDetailMobileShell({
   onWindowChange,
 }: ClientDetailMobileShellProps) {
   const [showMobileDiag, setShowMobileDiag] = useState(false);
+  const wired = client.band === "wired";
+  const subtitle = client.model || client.hostname;
 
   useEffect(() => {
     setShowMobileDiag(false);
@@ -109,7 +112,7 @@ export function ClientDetailMobileShell({
                 )}
               </div>
               <div className="mt-0.5 flex items-center gap-2 text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-2)]">
-                <span className="truncate">{client.model || client.hostname || bandLabel}</span>
+                {subtitle && subtitle !== (client.alias || client.name) && <span className="truncate">{subtitle}</span>}
                 <span
                   className={`shrink-0 text-[length:var(--u5-fs-sm)] font-medium ${
                     client.online ? "text-[var(--u5-ok)]" : "text-[var(--u5-ink-3)]"
@@ -126,12 +129,12 @@ export function ClientDetailMobileShell({
           <div className="flex flex-col gap-2 text-[length:var(--u5-fs-base)]">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-[var(--u5-blue)]">
-                <Radio size={14} className="shrink-0" />
-                <span className="truncate">{client.uplinkLabel || tr("主路由")}</span>
+                {wired ? <Network size={14} /> : <Radio size={14} className="shrink-0" />}
+                <span className="truncate">{wired ? bandLabel : client.uplinkLabel || "—"}</span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--u5-blue)]">
-                {client.band !== "wired" && <Wifi size={14} />}
-                <span>{client.band === "wired" ? tr("有线直连") : client.ssid || bandLabel}</span>
+                {client.band && !wired && <Wifi size={14} />}
+                <span>{wired ? client.uplinkLabel : client.ssid || bandLabel}</span>
               </span>
             </div>
 
@@ -146,20 +149,16 @@ export function ClientDetailMobileShell({
                 <span className="text-[var(--rate-down)]">↓ {fmtCompactRate(client.rxMbps)}</span>
               </span>
               <span className="text-[var(--u5-ink-2)]">
-                {client.experiencePct != null ? tr("质量 {0}%", client.experiencePct) : bandLabel}
+                {wired && hasTotal ? tr("累计 {0}", fmtGb(totalVal)) : client.experiencePct != null ? tr("质量 {0}%", client.experiencePct) : null}
               </span>
             </div>
 
-            <div className="u5-mono flex items-center justify-between gap-2 text-[length:var(--u5-fs-sm)]">
+            {!wired && <div className="u5-mono flex items-center justify-between gap-2 text-[length:var(--u5-fs-sm)]">
               <span className="text-[var(--u5-ink-2)]">
                 {bandLabel.replace(/^(2\.4|5)G$/, "$1 GHz")}
-                {typeof client.linkSpeedMbps === "number" && client.linkSpeedMbps > 0
-                  ? client.band === "wired"
-                    ? ` (${client.linkSpeedMbps >= 1000 ? `${client.linkSpeedMbps / 1000} GbE` : `${Math.round(client.linkSpeedMbps)} Mbps`})`
-                    : ` (${Math.round(client.linkSpeedMbps)} Mbps)`
-                  : ""}
+                {typeof client.linkSpeedMbps === "number" && client.linkSpeedMbps > 0 && ` (${Math.round(client.linkSpeedMbps)} Mbps)`}
               </span>
-              {client.band !== "wired" && typeof client.signalDbm === "number" && client.signalDbm < 0 ? (
+              {typeof client.signalDbm === "number" && client.signalDbm < 0 ? (
                 <span className={`inline-flex items-center gap-1.5 font-semibold ${wifiSignalTextClass(client.signalDbm)}`}>
                   <span>{client.signalDbm} dBm</span>
                   <span className="h-2 w-2 rounded-full bg-current opacity-85" />
@@ -169,7 +168,7 @@ export function ClientDetailMobileShell({
                   {client.online ? tr("累计 {0}", fmtGb(totalVal)) : tr("已离线")}
                 </span>
               )}
-            </div>
+            </div>}
           </div>
 
           <div className="flex gap-2">

@@ -86,7 +86,7 @@ export function ClientDetailDesktopShell({
               <span>{client.ip || "-"}</span>
               <span>{client.mac || "-"}</span>
               <span>
-                {client.uplinkLabel || tr("主路由")}
+                {client.uplinkLabel || "—"}
                 {typeof client.signalDbm === "number" && client.signalDbm < 0 && (
                   <span className={`ml-1 font-medium ${wifiSignalTextClass(client.signalDbm)}`}>
                     ({client.signalDbm} dBm)
@@ -137,8 +137,7 @@ export function ClientDetailDesktopShell({
           <div className="text-right">
             <div className="text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{tr("接入质量")}</div>
             <div className="u5-mono mt-0.5 inline-flex items-center gap-1 text-[length:var(--u5-fs-base)] font-semibold text-[var(--u5-ok)]">
-              <Wifi size={12.5} />
-              {client.experiencePct != null ? `${client.experiencePct}%` : "-"}
+              {client.experiencePct != null ? <><Wifi size={12.5} />{client.experiencePct}%</> : "—"}
             </div>
           </div>
         </div>

@@ -12,6 +12,25 @@ const component = name => vite.ssrLoadModule("/src/components/" + name + ".tsx")
 const render = (type, props) => renderToStaticMarkup(createElement(type, props));
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
+test("remote clients outside the two Wi-Fi bands count as wired only with a working controller", () => {
+  const clients = ["5g", "2.4g", "iot", "", undefined, "wired", ""].map((band, i) => ({
+    mac: `02:00:00:00:00:0${i + 1}`, band, online: i < 5,
+  }));
+  const system = { remoteGateway: true, acState: "online" };
+  const snap = mergeLiveTelemetry(createLiveBaseSnapshot(), { system, clients });
+  const online = snap.clients.filter(c => c.online);
+  const wired = online.filter(c => c.band === "wired");
+  assert.equal(wired.length, online.length - online.filter(c => c.band === "5g").length - online.filter(c => ["2.4g", "iot"].includes(c.band)).length);
+  assert.deepEqual(wired.map(c => c.mac), [clients[3].mac, clients[4].mac]);
+  assert.ok(wired.every(c => c.uplinkNodeId == null && c.linkSpeedMbps == null && c.connection == null));
+  assert.equal(snap.clients[6].band, undefined);
+  for (const state of [{}, { ...system, acState: "unavailable" }, { remoteGateway: true }]) {
+    assert.equal(mergeLiveTelemetry(snap, { system: state, clients }).clients[3].band, undefined);
+  }
+  const other = [{ ...clients[3], ssid: "Lab" }, { ...clients[4], band: "vpn" }];
+  assert.deepEqual(mergeLiveTelemetry(snap, { system, clients: other }).clients.map(c => c.band), [undefined, "vpn"]);
+});
+
 test("discovery preserves DHCP, configured names, device icons and access flags", () => {
   const raw = { mac: "02:00:00:00:00:11", ip: "192.0.2.11", hostname: "prn", discoveredName: "Studio", nameSource: "mDNS", discoveredKind: "printer", model: "Laser 5" };
   const clients = [raw, { ...raw, mac: "02:00:00:00:00:12", alias: "Office", nameSource: "macip.txt" }];

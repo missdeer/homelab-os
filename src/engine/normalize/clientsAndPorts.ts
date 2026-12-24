@@ -253,11 +253,16 @@ export function normalizeClients(
     const displayName =
       alias || cleanStr(ap?.name) || discovered || (hostname && hostname !== ip ? hostname : inferred.smartName || ip || model || mac);
 
+    const online = Boolean(c.online || ap?.online);
+    const uplinkNodeId = cleanStr(c.uplinkNode) || undefined;
+    const signalDbm = typeof c.signalDbm === "number" && Number.isFinite(c.signalDbm) && c.signalDbm < 0 ? c.signalDbm : undefined;
+    // The remote gateway leaves the band empty for LAN clients outside the controller's station list.
+    const wiredByExclusion = live.system?.remoteGateway && live.system.acState === "online" && online &&
+      !c.band && !c.ssid && !uplinkNodeId && signalDbm === undefined;
     const band: AccessBand | undefined =
       c.band === "wired" || c.band === "5g" || c.band === "2.4g" || c.band === "iot" || c.band === "vpn"
         ? c.band
-        : undefined;
-    const uplinkNodeId = typeof c.uplinkNode === "string" && c.uplinkNode.trim() ? c.uplinkNode.trim() : undefined;
+        : wiredByExclusion ? "wired" : undefined;
     const linkSpeed = finiteNum(c.linkSpeedMbps);
     const connection: ConnectionType | undefined =
       band === "wired"
@@ -274,10 +279,8 @@ export function normalizeClients(
                 ? "tailscale"
                 : undefined;
 
-    const signalDbm = typeof c.signalDbm === "number" && Number.isFinite(c.signalDbm) && c.signalDbm < 0 ? c.signalDbm : undefined;
     const realSnr = typeof c.snr === "number" && Number.isFinite(c.snr) && c.snr > 0 ? c.snr : undefined;
     const previous = previousByMac.get(mac);
-    const online = Boolean(c.online || ap?.online);
     const experiencePct = !online
       ? undefined
       : realSnr !== undefined

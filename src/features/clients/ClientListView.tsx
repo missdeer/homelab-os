@@ -12,6 +12,7 @@ import { wifiSignalTextClass } from "../../lib/signalTone";
 import { CapsuleSeg, InlineSparkline, MobileGlassHeader, OutlineSeg, SignalBars, fmtCompactRate, fmtGb } from "../../components/v5/UniFiPrimitives";
 import type { ClientsSubTab } from "../../components/v5/ClientsV5";
 import { CameraPanel } from "./CameraView";
+import { formatBandLabel } from "./useClientsHistory";
 
 interface ClientListViewProps {
   snap: NetworkSnapshot;
@@ -127,7 +128,6 @@ function ClientTableRow({
   const hasRx24 = typeof c.totalRxGb === "number" && Number.isFinite(c.totalRxGb);
   const hasTx24 = typeof c.totalTxGb === "number" && Number.isFinite(c.totalTxGb);
   const has24 = (hasRx24 && c.totalRxGb! > 0.0005) || (hasTx24 && c.totalTxGb! > 0.0005);
-  const linkSpeed = c.linkSpeedMbps;
 
   return (
     <tr onClick={onSelect} className={`clickable ${isSelected ? "bg-[var(--u5-selected)]" : ""}`}>
@@ -161,12 +161,10 @@ function ClientTableRow({
         {c.fixedIp && <div className="text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{tr("固定 IP")}</div>}
       </td>
       <td>
-        <div className="text-[var(--u5-ink)]">{uplinkText || "—"}</div>
+        {(uplinkText || c.band !== "wired") && <div className="text-[var(--u5-ink)]">{uplinkText || "—"}</div>}
         <div className="u5-mono text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
           {c.band === "wired"
-            ? typeof linkSpeed === "number" && linkSpeed > 0
-              ? tr("有线 {0}", linkSpeed >= 1000 ? `${linkSpeed / 1000}GbE` : `${linkSpeed}M`)
-              : tr("有线直连")
+            ? formatBandLabel(c)
             : c.ssid
               ? c.band && c.ssid.toLowerCase().includes(c.band.toLowerCase())
                 ? c.ssid
@@ -179,7 +177,7 @@ function ClientTableRow({
         </div>
       </td>
       <td className="u5-mono">
-        {c.band === "wired" ? (
+        {c.band === "wired" && c.uplinkNodeId ? (
           <span className="text-[var(--u5-ink-2)]">{tr("100% 有线")}</span>
         ) : typeof c.signalDbm === "number" && c.signalDbm < 0 ? (
           <span className={`inline-flex items-center font-medium ${wifiSignalTextClass(c.signalDbm)}`}>
@@ -187,7 +185,7 @@ function ClientTableRow({
             {c.signalDbm} dBm
           </span>
         ) : (
-          <span className="text-[var(--u5-ink-3)]">-</span>
+          <span className="text-[var(--u5-ink-3)]">—</span>
         )}
       </td>
       <td>
@@ -266,14 +264,15 @@ function ClientMobileRow({
     }
     if (c.band === "wired") {
       const speed = c.linkSpeedMbps;
-      const is25g = typeof speed === "number" && speed >= 2500;
+      if (!speed) return null;
+      const is25g = speed >= 2500;
       return (
         <span
           className={`u5-mono text-[length:var(--u5-fs-base)] font-medium ${
             is25g ? "text-[var(--u5-port-25g)]" : "text-[var(--u5-port-1g)]"
           }`}
         >
-          {is25g ? "2.5GbE" : typeof speed === "number" && speed >= 1000 ? "GbE" : tr("有线")}
+          {is25g ? "2.5GbE" : speed >= 1000 ? "GbE" : `${speed} Mbps`}
         </span>
       );
     }
@@ -330,6 +329,11 @@ function ClientMobileRow({
 
 type ClientScope = "all" | "online" | "5g" | "2.4g" | "wired" | "managed";
 
+function onlineBand(c: ClientDevice) {
+  if (!c.online) return undefined;
+  return c.band === "iot" ? "2.4g" : c.band;
+}
+
 export function ClientListView({
   snap,
   compact,
@@ -347,21 +351,19 @@ export function ClientListView({
   const counts = useMemo(() => {
     const all = snap.clients.length;
     const online = snap.clients.filter((c) => c.online).length;
-    const g5 = snap.clients.filter((c) => c.online && c.band === "5g").length;
-    const g24 = snap.clients.filter((c) => c.online && (c.band === "2.4g" || c.band === "iot")).length;
-    const wired = snap.clients.filter((c) => c.online && c.band === "wired").length;
+    const unavailable = snap.router.remoteGateway && snap.router.acState !== "online";
+    const countBand = (band: "5g" | "2.4g" | "wired") =>
+      unavailable ? "—" : snap.clients.filter((c) => onlineBand(c) === band).length;
     const managed = snap.clients.filter(managedClient).length;
-    return { all, online, g5, g24, wired, managed };
-  }, [snap.clients, managedClient]);
+    return { all, online, g5: countBand("5g"), g24: countBand("2.4g"), wired: countBand("wired"), managed };
+  }, [snap.clients, snap.router.remoteGateway, snap.router.acState, managedClient]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return snap.clients
       .filter((c) => {
         if (scope === "online" && !c.online) return false;
-        if (scope === "5g" && c.band !== "5g") return false;
-        if (scope === "2.4g" && c.band !== "2.4g" && c.band !== "iot") return false;
-        if (scope === "wired" && c.band !== "wired") return false;
+        if ((scope === "5g" || scope === "2.4g" || scope === "wired") && onlineBand(c) !== scope) return false;
         if (scope === "managed" && !managedClient(c)) return false;
         if (q) {
           const hay = `${c.alias || ""} ${c.name} ${c.hostname} ${c.ip} ${c.mac} ${c.model}`.toLowerCase();

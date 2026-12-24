@@ -40,7 +40,7 @@ export function ClientPathStrip({ client, snap, compact }: ClientPathStripProps)
       ? tr("{0}G 有线", linkSpeed / 1000)
       : typeof linkSpeed === "number" && linkSpeed > 0
         ? tr("{0}M 有线", linkSpeed)
-        : tr("有线直连")
+        : client.uplinkNodeId ? tr("有线直连") : tr("有线")
     : `${client.band ? client.band.toUpperCase() : tr("未知")}${typeof client.signalDbm === "number" && client.signalDbm < 0 ? ` ${client.signalDbm} dBm` : ""}`;
 
   const apBackhaulLabel =
