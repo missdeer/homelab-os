@@ -283,6 +283,7 @@ function ClientGovernanceSection({
         <section className="u5-m-card divide-y divide-[var(--u5-hairline)]">
           <InsetKeyValueRow label={tr("IP 地址")} value={client.ip || "—"} copyValue={client.ip || undefined} />
           <InsetKeyValueRow label={tr("MAC 地址")} value={client.mac || "—"} copyValue={client.mac || undefined} />
+          {client.nameSource && <InsetKeyValueRow label={tr("名称来源")} value={client.nameSource} />}
           <InsetKeyValueRow label={tr("主机名")} value={client.localDns || client.hostname || "—"} />
           <InsetKeyValueRow label={tr("接入节点")} value={client.uplinkLabel || tr("主路由")} />
           <InsetKeyValueRow label={tr("设备型号")} value={client.model || client.name || "—"} />
@@ -308,6 +309,7 @@ function ClientGovernanceSection({
               {[
                 [tr("IP 地址"), client.ip || "-"],
                 [tr("MAC 地址"), client.mac || "-"],
+                ...(client.nameSource ? [[tr("名称来源"), client.nameSource]] : []),
                 [tr("主机名"), client.localDns || client.hostname || "-"],
                 [tr("接入节点"), client.uplinkLabel || tr("主路由")],
                 [

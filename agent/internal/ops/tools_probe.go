@@ -154,7 +154,7 @@ func ParseAvahiBrowse(out string) []MDNSService {
 	byKey := map[string]*MDNSService{}
 	var order []string
 	for _, line := range strings.Split(out, "\n") {
-		f := strings.Split(line, ";")
+		f := strings.SplitN(line, ";", 10)
 		if len(f) < 9 || f[0] != "=" {
 			continue
 		}
@@ -168,7 +168,7 @@ func ParseAvahiBrowse(out string) []MDNSService {
 			svc = &MDNSService{Name: name, Type: typ, Host: ClipText(f[6], 96), Iface: ClipText(f[1], 16), Addrs: []string{}}
 			svc.Port, _ = strconv.Atoi(f[8])
 			if len(f) > 9 {
-				for _, kv := range strings.Split(strings.Join(f[9:], ";"), `" "`) {
+				for _, kv := range strings.Split(f[9], `" "`) {
 					k, _, _ := strings.Cut(strings.Trim(kv, `" `), "=")
 					if k = ClipText(k, 32); k != "" && len(svc.TXTKeys) < 16 {
 						svc.TXTKeys = append(svc.TXTKeys, k)
@@ -201,6 +201,8 @@ func ParseAvahiBrowse(out string) []MDNSService {
 	return out2
 }
 
+var avahiBrowse = ToolCmd{Class: "probe", Name: "avahi-browse", Args: MDNSArgs, Timeout: 8 * time.Second, MaxOut: 512 << 10}
+
 func HandleMDNS(w http.ResponseWriter, r *http.Request, slot chan struct{}, run ToolExecFn, lookupNames func([]string) map[string]string) {
 	if r.Method != http.MethodGet {
 		httpx.WriteAPIError(w, http.StatusMethodNotAllowed, httpx.CodeMethodNotAllowed, "method not allowed")
@@ -211,7 +213,7 @@ func HandleMDNS(w http.ResponseWriter, r *http.Request, slot chan struct{}, run 
 		return
 	}
 	defer func() { <-slot }()
-	out, err := run(r.Context(), ToolCmd{Class: "probe", Name: "avahi-browse", Args: MDNSArgs, Timeout: 8 * time.Second, MaxOut: 512 << 10})
+	out, err := run(r.Context(), avahiBrowse)
 	if r.Context().Err() != nil {
 		return
 	}

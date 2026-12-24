@@ -309,6 +309,9 @@ func ClientDisplayName(c model.ClientTelemetry) string {
 	if s := strings.TrimSpace(c.Alias); s != "" {
 		return s
 	}
+	if s := strings.TrimSpace(c.DiscoveredName); s != "" {
+		return s
+	}
 	if s := strings.TrimSpace(c.Hostname); s != "" {
 		return s
 	}

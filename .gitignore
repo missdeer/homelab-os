@@ -26,6 +26,7 @@ ac100.json
 cameras.txt
 /aliases.json
 /client-models.json
+client-discovery.json
 floorplan-layout.json
 
 # Local promo material

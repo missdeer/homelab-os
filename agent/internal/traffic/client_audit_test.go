@@ -17,6 +17,17 @@ import (
 
 const testFixtureMAC = "02:00:00:00:01:AA"
 
+func TestDiscoveredAuditName(t *testing.T) {
+	c := model.ClientTelemetry{Hostname: "lab", DiscoveredName: "Lab Printer"}
+	if ClientDisplayName(c) != "Lab Printer" {
+		t.Fatal("lost discovered name")
+	}
+	c.Alias = "Office"
+	if ClientDisplayName(c) != "Office" {
+		t.Fatal("lost manual name")
+	}
+}
+
 func writeTestFixture(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

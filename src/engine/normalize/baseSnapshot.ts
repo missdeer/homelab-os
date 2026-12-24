@@ -232,6 +232,9 @@ export interface LiveTelemetryPayload {
     mac: string;
     ip: string;
     hostname: string;
+    discoveredName?: string;
+    discoveredKind?: "printer" | "tv";
+    nameSource?: string;
     alias?: string;
     model?: string;
     fixedIp?: boolean;

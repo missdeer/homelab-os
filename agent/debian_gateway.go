@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"homelab-agent/internal/sysx"
 	"log"
+	"maps"
 	"net"
 	"net/netip"
 	"os"
@@ -25,6 +26,8 @@ type gatewaySample struct {
 	MacIP                  string
 	BindingsDay            int
 	bindings               map[string]gatewayBinding
+	owners                 map[string]string
+	stale                  map[string]string
 	Ports                  []struct {
 		Name, Role, State, Duplex string
 		Speed                     int
@@ -60,11 +63,83 @@ func (a *Agent) parseGatewayBindings(raw string) map[string]gatewayBinding {
 	return bindings
 }
 
+// A quiet device may still answer mDNS. Require an independent, current lease
+// for a STALE neighbor, without treating it as online or allowing SSDP fetches.
+func (c *agentTelemetryCaches) nameOwners() map[string]string {
+	s := c.gateway.Load()
+	if s == nil {
+		return nil
+	}
+	owners := maps.Clone(s.owners)
+	leases := make(map[string]string)
+	now := time.Now().Unix()
+	for line := range strings.SplitSeq(s.Leases, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 4 {
+			continue
+		}
+		exp, err := strconv.ParseInt(f[0], 10, 64)
+		if err != nil || exp != 0 && exp <= now {
+			continue
+		}
+		ip, mac := f[2], strings.ToUpper(f[1])
+		if prev, ok := leases[ip]; ok && prev != mac {
+			mac = ""
+		}
+		leases[ip] = mac
+	}
+	for ip, mac := range leases {
+		if owners[ip] != "" && owners[ip] != mac {
+			delete(owners, ip)
+		} else if mac != "" && s.stale[ip] == mac {
+			owners[ip] = mac
+		}
+	}
+	// DHCP churn can leave both addresses resolvable for the same MAC.
+	byMAC := make(map[string]string)
+	for ip, mac := range owners {
+		if mac == "" {
+			continue
+		}
+		if other, duplicate := byMAC[mac]; duplicate {
+			delete(owners, other)
+			delete(owners, ip)
+		} else {
+			byMAC[mac] = ip
+		}
+	}
+	return owners
+}
+
 func (a *Agent) acceptGateway(sample *gatewaySample, at time.Time) {
 	var reads []rawPortRead
 	present := make(map[string]bool)
 	if sample != nil {
 		sample.System.RemoteGateway = true
+		sample.owners = make(map[string]string)
+		sample.stale = make(map[string]string)
+		for line := range strings.SplitSeq(sample.Neighbors, "\n") {
+			f := strings.Fields(line)
+			if len(f) < 4 || f[1] != "lladdr" || !a.siteConfig().IsLANHostIP(net.ParseIP(f[0])) {
+				continue
+			}
+			hw, err := net.ParseMAC(f[2])
+			if err != nil || len(hw) != 6 || hw[0]&1 != 0 || hw.String() == "00:00:00:00:00:00" {
+				continue
+			}
+			ip, mac := f[0], strings.ToUpper(hw.String())
+			state := f[len(f)-1]
+			if _, duplicate := sample.owners[ip]; duplicate || sample.bindings[mac].name != "" {
+				delete(sample.stale, ip)
+				mac = ""
+			} else if !activeNeighbor(state) {
+				if state == "STALE" {
+					sample.stale[ip] = mac
+				}
+				mac = ""
+			}
+			sample.owners[ip] = mac
+		}
 		for _, p := range sample.Ports {
 			if p.Name == "" || present[p.Name] || p.State == "" {
 				continue

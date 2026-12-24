@@ -824,6 +824,19 @@ export function HardwareGlyph({
           </svg>
         );
 
+      case "printer":
+        return (
+          <svg viewBox="0 0 48 48" className={productClass} aria-label={tr("打印机")}>
+            <rect x="12" y="4" width="24" height="16" rx="1" fill="#f8fafc" stroke="#94a3b8" />
+            <rect x="4" y="14" width="40" height="21" rx="5" fill="#64748b" />
+            <rect x="4" y="14" width="40" height="11" rx="4" fill="#cbd5e1" />
+            <circle cx="38" cy="20" r="1.6" fill="#10b981" />
+            <path d="M10 28h28v5H10z" fill="#1e293b" />
+            <path d="M13 30h22l2 13H11Z" fill="#f8fafc" stroke="#94a3b8" />
+            <path d="M16 34h16m-16 4h11" stroke="#64748b" strokeWidth="1.5" />
+          </svg>
+        );
+
       case "pc-tower":
         return (
           <svg viewBox="0 0 48 48" className="h-10 w-11 drop-shadow-[0_3px_5px_rgba(15,23,42,0.16)]">

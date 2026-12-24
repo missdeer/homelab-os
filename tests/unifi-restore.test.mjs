@@ -12,6 +12,15 @@ const component = name => vite.ssrLoadModule("/src/components/" + name + ".tsx")
 const render = (type, props) => renderToStaticMarkup(createElement(type, props));
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
+test("discovery preserves DHCP, configured names, device icons and access flags", () => {
+  const raw = { mac: "02:00:00:00:00:11", ip: "192.0.2.11", hostname: "prn", discoveredName: "Studio", nameSource: "mDNS", discoveredKind: "printer", model: "Laser 5" };
+  const clients = [raw, { ...raw, mac: "02:00:00:00:00:12", alias: "Office", nameSource: "macip.txt" }];
+  const [auto, bound] = mergeLiveTelemetry(createLiveBaseSnapshot(), { clients }).clients;
+  assert.deepEqual([auto.name, auto.nameSource, auto.kind, auto.model, auto.hostname], ["Studio", "mDNS", "printer", "Laser 5", "prn"]);
+  assert.deepEqual([auto.alias, auto.fixedIp, auto.cameraStream], [undefined, false, false]);
+  assert.deepEqual([bound.name, bound.nameSource], ["Office", "macip.txt"]);
+});
+
 test("TP-LINK cameras have camera icons and only configured streams are viewable", () => {
   const clients = [
     { mac: "02:00:00:00:00:21", alias: "TL-IPC40C-Focus 1.0" },

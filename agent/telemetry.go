@@ -131,7 +131,13 @@ func (a *Agent) publishTelemetryLocked() {
 	// on the private snapshot, without mutating slices shared with observers.
 	a.clients.mu.Lock()
 	for i := range clients {
-		clients[i].Alias = cmp.Or(a.clients.aliases[clients[i].MAC], clients[i].BindingName)
+		c := &clients[i]
+		c.Alias = cmp.Or(a.clients.aliases[c.MAC], c.BindingName)
+		if a.clients.aliases[c.MAC] != "" {
+			c.NameSource = "manual"
+		} else if c.BindingName != "" {
+			c.NameSource = "macip.txt"
+		}
 	}
 	a.clients.mu.Unlock()
 

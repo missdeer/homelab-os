@@ -83,3 +83,68 @@ func TestRemoteGateway(t *testing.T) {
 		}
 	}
 }
+
+func TestDiscoveryGatewayOwners(t *testing.T) {
+	installTestSite(t)
+	a := &Agent{}
+	a.life.cfg.GatewaySSH = "gateway"
+	s := &gatewaySample{Neighbors: `192.0.2.11 lladdr 02:00:00:00:00:ab REACHABLE
+192.0.2.12 lladdr 02:00:00:00:00:ac STALE
+192.0.2.13 lladdr 02:00:00:00:00:ad REACHABLE
+192.0.2.14 lladdr 02:00:00:00:00:ae REACHABLE
+192.0.2.14 lladdr 02:00:00:00:00:af REACHABLE
+198.51.100.1 lladdr 02:00:00:00:00:aa DELAY`,
+		bindings: a.parseGatewayBindings("02:00:00:00:00:ad - 192.0.2.13 - Bound"),
+		Leases:   "0 02:00:00:00:00:ab 192.0.2.11 laptop *"}
+	a.acceptGateway(s, time.Now())
+	if s.owners["192.0.2.11"] != "02:00:00:00:00:AB" {
+		t.Fatal(s.owners)
+	}
+	for ip, mac := range s.owners {
+		if ip != "192.0.2.11" && mac != "" {
+			t.Fatalf("unverified %s", ip)
+		}
+	}
+	for _, c := range a.readClients(nil) {
+		if c.IP == "192.0.2.11" && (c.Hostname != "laptop" || c.NameSource != "DHCP" || c.FixedIP || c.CameraStream) {
+			t.Fatal(c)
+		}
+	}
+}
+
+func TestDiscoveryQuietLease(t *testing.T) {
+	installTestSite(t)
+	a := &Agent{}
+	a.life.cfg.GatewaySSH = "gateway"
+	s := &gatewaySample{Neighbors: `192.0.2.11 lladdr 02:00:00:00:00:ab STALE
+192.0.2.12 lladdr 02:00:00:00:00:ac STALE
+192.0.2.13 lladdr 02:00:00:00:00:ad STALE
+192.0.2.14 lladdr 02:00:00:00:00:ae FAILED
+192.0.2.15 lladdr 02:00:00:00:00:af STALE
+192.0.2.16 lladdr 02:00:00:00:00:ba REACHABLE
+192.0.2.17 lladdr 02:00:00:00:00:bd STALE
+192.0.2.18 lladdr 02:00:00:00:00:bd REACHABLE`,
+		Leases: `0 02:00:00:00:00:ab 192.0.2.11 * *
+1 02:00:00:00:00:ac 192.0.2.12 * *
+0 02:00:00:00:00:aa 192.0.2.13 * *
+0 02:00:00:00:00:ae 192.0.2.14 * *
+0 02:00:00:00:00:af 192.0.2.15 * *
+0 02:00:00:00:00:bb 192.0.2.15 * *
+0 02:00:00:00:00:bc 192.0.2.16 * *
+0 02:00:00:00:00:bd 192.0.2.17 * *`}
+	a.acceptGateway(s, time.Now())
+	owners := a.cache.nameOwners()
+	if owners["192.0.2.11"] != "02:00:00:00:00:AB" || s.owners["192.0.2.11"] != "" {
+		t.Fatal(owners)
+	}
+	for ip, mac := range owners {
+		if ip != "192.0.2.11" && mac != "" {
+			t.Fatalf("accepted %s", ip)
+		}
+	}
+	for _, c := range a.readClients(nil) {
+		if c.IP == "192.0.2.11" && (c.Online || c.FixedIP || c.CameraStream) {
+			t.Fatal(c)
+		}
+	}
+}

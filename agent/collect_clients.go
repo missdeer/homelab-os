@@ -142,7 +142,9 @@ func readDHCPLeases(
 		mac := strings.ToUpper(f[1])
 		hasDhcpLease[mac] = true
 		host := f[3]
+		source := "DHCP"
 		if host == "*" || host == "" {
+			source = ""
 			if sn := staticMACs[mac]; sn != "" {
 				host = sn
 			} else if ap, ok := apSnapshot[mac]; ok && ap.Hostname != "" {
@@ -156,6 +158,7 @@ func readDHCPLeases(
 			MAC:        mac,
 			IP:         f[2],
 			Hostname:   host,
+			NameSource: source,
 			FixedIP:    isFixed,
 			Online:     connsByIP[f[2]] > 0, // Lease alone is identity; live evidence sets Online=true
 			Interface:  "br-lan",
@@ -176,6 +179,10 @@ func mergeIPv4Neighbors(
 ) (map[string]bool, map[string]bool) {
 	out, _ := cmdOutputTimeout(3*time.Second, "ip", "-4", "neigh", "show", "dev", "br-lan")
 	return parseIPv4Neighbors(out, byMAC, staticMACs, apSnapshot, connsByIP, site)
+}
+
+func activeNeighbor(state string) bool {
+	return state == "REACHABLE" || state == "DELAY" || state == "PROBE"
 }
 
 func parseIPv4Neighbors(out []byte, byMAC map[string]*ClientTelemetry, staticMACs map[string]string, apSnapshot map[string]apClientInfo, connsByIP map[string]int, site *config.SiteConfig) (map[string]bool, map[string]bool) {
@@ -215,7 +222,7 @@ func parseIPv4Neighbors(out []byte, byMAC map[string]*ClientTelemetry, staticMAC
 		if mac == "" {
 			continue
 		}
-		activeReach := state == "REACHABLE" || state == "DELAY" || state == "PROBE"
+		activeReach := activeNeighbor(state)
 		if activeReach {
 			neighReachable[mac] = true
 		}
@@ -349,6 +356,15 @@ func buildClientsAndIPv4Maps(
 		}
 		c.Model = a.clients.clientModels[mac]
 		c.Alias = cmp.Or(a.clients.aliases[mac], c.BindingName)
+		if a.life.cfg.GatewaySSH != "" && c.BindingName == "" {
+			id := a.clients.discovery.Lookup(mac)
+			if id.Name != "" {
+				c.DiscoveredName, c.NameSource = id.Name, id.Source
+			}
+			if c.Model == "" {
+				c.Model, c.DiscoveredKind = id.Model, id.Kind
+			}
+		}
 		if ap, ok := apSnapshot[mac]; ok {
 			c.UplinkNode = ap.UplinkNode
 			c.Band = ap.Band
@@ -381,10 +397,8 @@ func buildClientsAndIPv4Maps(
 			}
 		}
 		if c.IP != "" {
-			if c.Alias != "" {
-				nextIPToName[c.IP] = c.Alias
-			} else if c.Hostname != "" {
-				nextIPToName[c.IP] = c.Hostname
+			if name := cmp.Or(c.Alias, c.DiscoveredName, c.Hostname); name != "" {
+				nextIPToName[c.IP] = name
 			}
 			nextIPToMac[c.IP] = mac
 			nextMacToIPv4[mac] = c.IP

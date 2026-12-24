@@ -171,30 +171,33 @@ type DiskTelemetry struct {
 }
 
 type ClientTelemetry struct {
-	BindingName   string    `json:"-"`
-	MAC           string    `json:"mac"`
-	IP            string    `json:"ip"`
-	Hostname      string    `json:"hostname"`
-	Alias         string    `json:"alias,omitempty"`
-	Model         string    `json:"model,omitempty"`
-	FixedIP       bool      `json:"fixedIp"`
-	CameraStream  bool      `json:"cameraStream,omitempty"`
-	Online        bool      `json:"online"`
-	Interface     string    `json:"iface"`
-	Band          string    `json:"band"`
-	SSID          string    `json:"ssid,omitempty"`
-	UplinkNode    string    `json:"uplinkNode"`
-	SignalDbm     int       `json:"signalDbm,omitempty"`
-	SNR           int       `json:"snr,omitempty"`
-	LinkSpeedMbps int       `json:"linkSpeedMbps,omitempty"`
-	RxMbps        float64   `json:"rxMbps"`
-	TxMbps        float64   `json:"txMbps"`
-	TotalRxGB     float64   `json:"totalRxGb"`
-	TotalTxGB     float64   `json:"totalTxGb"`
-	UptimeSec     int64     `json:"uptimeSec"`
-	Conns         int       `json:"conns"`
-	HistoryRx     []float64 `json:"historyRx,omitempty"`
-	HistoryTx     []float64 `json:"historyTx,omitempty"`
+	BindingName    string    `json:"-"`
+	DiscoveredName string    `json:"discoveredName,omitempty"`
+	NameSource     string    `json:"nameSource,omitempty"`
+	DiscoveredKind string    `json:"discoveredKind,omitempty"`
+	MAC            string    `json:"mac"`
+	IP             string    `json:"ip"`
+	Hostname       string    `json:"hostname"`
+	Alias          string    `json:"alias,omitempty"`
+	Model          string    `json:"model,omitempty"`
+	FixedIP        bool      `json:"fixedIp"`
+	CameraStream   bool      `json:"cameraStream,omitempty"`
+	Online         bool      `json:"online"`
+	Interface      string    `json:"iface"`
+	Band           string    `json:"band"`
+	SSID           string    `json:"ssid,omitempty"`
+	UplinkNode     string    `json:"uplinkNode"`
+	SignalDbm      int       `json:"signalDbm,omitempty"`
+	SNR            int       `json:"snr,omitempty"`
+	LinkSpeedMbps  int       `json:"linkSpeedMbps,omitempty"`
+	RxMbps         float64   `json:"rxMbps"`
+	TxMbps         float64   `json:"txMbps"`
+	TotalRxGB      float64   `json:"totalRxGb"`
+	TotalTxGB      float64   `json:"totalTxGb"`
+	UptimeSec      int64     `json:"uptimeSec"`
+	Conns          int       `json:"conns"`
+	HistoryRx      []float64 `json:"historyRx,omitempty"`
+	HistoryTx      []float64 `json:"historyTx,omitempty"`
 }
 
 type DockerTelemetry struct {

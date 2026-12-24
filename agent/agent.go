@@ -15,6 +15,7 @@ import (
 	"homelab-agent/internal/config"
 	gw "homelab-agent/internal/gateway"
 	"homelab-agent/internal/guardian"
+	"homelab-agent/internal/ops"
 	"homelab-agent/internal/store"
 )
 
@@ -146,6 +147,7 @@ type agentClientIdentity struct {
 	aliases          map[string]string
 	aliasesCorrupt   atomic.Bool
 	clientModels     map[string]string
+	discovery        ops.Discovery
 	ipToName         map[string]string
 	ipToMac          map[string]string
 	macToIPv4        map[string]string
@@ -368,6 +370,14 @@ func (a *Agent) startBackgroundWorkers() {
 	a.startWorker(a.telemetryPublisher)
 	if a.life.cfg.GatewaySSH != "" {
 		a.startWorker(a.gatewaySampler)
+		a.startWorker(func() {
+			a.clients.discovery.Run(a.life.ctx, a.life.cfg.DataDir, a.siteConfig().GatewayIP, func() map[string]string {
+				if s := a.cache.gateway.Load(); s != nil {
+					return s.owners
+				}
+				return nil
+			}, a.cache.nameOwners)
+		})
 		return
 	}
 	if installedRouter {

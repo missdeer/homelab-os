@@ -94,6 +94,7 @@ const PERSONAL_KINDS = new Set<DeviceKind>([
   "watch",
   "iphone",
   "pc-tower",
+  "printer",
   "laptop",
   "ethernet-adapter",
   "phone",

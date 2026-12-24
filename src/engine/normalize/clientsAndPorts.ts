@@ -86,6 +86,7 @@ export function inferDeviceProfile(
   }
 
   // Specific appliances before vendor and general text hints
+  if (/打印机|\bprinter\b|laserjet|deskjet/.test(s)) return { kind: "printer", zone: "internal", model: tr("打印机") };
   if (/\btl-ipc\d/.test(s)) {
     return { kind: "camera", zone: "iot", model: tr("TP-LINK 安防摄像头") };
   }
@@ -236,17 +237,21 @@ export function normalizeClients(
     const alias = typeof c.alias === "string" && c.alias ? c.alias : undefined;
     const ap = controllerAPs.get(mac);
     const model = cleanStr(c.model) || cleanStr(ap?.model);
-    const rawDisplay = alias || hostname || ip;
+    const discovered = cleanStr(c.discoveredName);
+    const rawDisplay = alias || discovered || hostname || ip;
     let inferred = inferDeviceProfile(model || rawDisplay, model ? "" : hostname, mac, ip);
     if (model && ["pc-tower", "iot", "appliance"].includes(inferred.kind)) {
       const fallback = inferDeviceProfile(rawDisplay, hostname, mac, ip);
       if (fallback.kind !== "pc-tower") inferred = fallback;
     }
+    if (c.discoveredKind === "printer" || c.discoveredKind === "tv") {
+      inferred = { kind: c.discoveredKind, zone: "internal", model: c.discoveredKind === "printer" ? tr("打印机") : tr("智能电视") };
+    }
     if (c.cameraStream && inferred.kind !== "camera") {
       inferred = { kind: "camera", zone: "iot", model: tr("智能摄像机") };
     }
     const displayName =
-      alias || cleanStr(ap?.name) || (hostname && hostname !== ip ? hostname : inferred.smartName || ip || model || mac);
+      alias || cleanStr(ap?.name) || discovered || (hostname && hostname !== ip ? hostname : inferred.smartName || ip || model || mac);
 
     const band: AccessBand | undefined =
       c.band === "wired" || c.band === "5g" || c.band === "2.4g" || c.band === "iot" || c.band === "vpn"
@@ -302,6 +307,7 @@ export function normalizeClients(
     nextClients.push({
       id: mac.toLowerCase().replace(/:/g, "-"),
       name: displayName,
+      nameSource: !alias && cleanStr(ap?.name) ? "AC" : c.nameSource === "manual" ? tr("手动别名") : c.nameSource,
       alias,
       hostname: hostname || ip,
       model: model || inferred.model,

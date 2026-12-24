@@ -32,6 +32,7 @@ export type DeviceKind =
   | "router-ap"
   | "mesh-ap"
   | "pc-tower"
+  | "printer"
   | "laptop"
   | "ethernet-adapter"
   | "tv"
@@ -92,6 +93,7 @@ export interface ClientDevice {
   name: string;
   alias?: string;
   hostname: string;
+  nameSource?: string;
   model: string;
   mac: string;
   ip: string;
