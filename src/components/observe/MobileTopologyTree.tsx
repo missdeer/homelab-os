@@ -571,7 +571,7 @@ export function MobileTopologyTree({
               <div className="u5-m-card">
                 <div className="flex min-h-[52px] items-center justify-between px-3.5 py-2.5">
                   <span className="text-[length:var(--u5-fs-md)] font-semibold text-[var(--u5-ink)]">
-                    {tr("其他无线终端")}
+                    {snap.router.remoteGateway ? tr("其他终端") : tr("其他无线终端")}
                   </span>
                   <span className="u5-mono text-[length:var(--u5-fs-sm)] font-semibold text-[var(--u5-ink)]">
                     {tr("{0} 台", directBuckets.reduce((sum, b) => sum + b.clients.length, 0))}

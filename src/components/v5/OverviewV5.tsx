@@ -123,7 +123,7 @@ export function OverviewV5(props: OverviewV5Props) {
 
   // Counted by the gateway over a real 24 hours. The AP totals start when a device joins and
   // do not cover wired devices at all.
-  const dayBytes = useClientDayBytes(true);
+  const dayBytes = useClientDayBytes(!snap.router.remoteGateway);
   const clientVolume = useCallback((c: OverviewClient) => dayBytesOf(dayBytes, c) ?? 0, [dayBytes]);
   const volumeText = useCallback((c: OverviewClient) => {
     const bytes = dayBytesOf(dayBytes, c);
@@ -178,7 +178,9 @@ export function OverviewV5(props: OverviewV5Props) {
   const directGb = snap.mihomo.directTrafficGb;
   const fallbackTotal =
     typeof proxyGb === "number" && typeof directGb === "number" ? proxyGb + directGb : 0;
-  const total24hGb = snap.traffic24h && snap.traffic24h.total > 0 ? snap.traffic24h.total / 1073741824 : fallbackTotal;
+  const total24hGb = snap.router.remoteGateway
+    ? (snap.router.wanBytes24h ?? NaN) / 1073741824
+    : snap.traffic24h && snap.traffic24h.total > 0 ? snap.traffic24h.total / 1073741824 : fallbackTotal;
   const proxySharePct =
     snap.traffic24h && snap.traffic24h.total > 0
       ? Math.round((snap.traffic24h.proxy / snap.traffic24h.total) * 1000) / 10
@@ -225,10 +227,8 @@ export function OverviewV5(props: OverviewV5Props) {
     () => bandClients.filter((c) => typeof c.signalDbm === "number" && c.signalDbm < 0),
     [bandClients],
   );
-  const strongWifiCount = measured.filter((c) => {
-    const tier = classifyWifiRssi(c.signalDbm);
-    return tier === "excellent" || tier === "good";
-  }).length;
+  const excellentWifiCount = measured.filter((c) => classifyWifiRssi(c.signalDbm) === "excellent").length;
+  const goodWifiCount = measured.filter((c) => classifyWifiRssi(c.signalDbm) === "good").length;
   const mediumWifiCount = measured.filter((c) => classifyWifiRssi(c.signalDbm) === "fair").length;
   const weakWifiCount = measured.filter((c) => classifyWifiRssi(c.signalDbm) === "poor").length;
   const bandWeakCount = measured.filter((c) => isWeakWifiRssi(c.signalDbm)).length;
@@ -250,7 +250,8 @@ export function OverviewV5(props: OverviewV5Props) {
       topRateClients={topRateClients}
       liveApps={liveApps}
       measuredWifiCount={measured.length}
-      strongWifiCount={strongWifiCount}
+      excellentWifiCount={excellentWifiCount}
+      goodWifiCount={goodWifiCount}
       mediumWifiCount={mediumWifiCount}
       criticalWifiCount={weakWifiCount}
       clientRate={clientRate}

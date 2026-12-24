@@ -47,9 +47,8 @@ export function mergeLiveTelemetry(
       : ({} as LiveTelemetryPayload["system"]);
   const sampledAt = finiteNum(live?.timestamp) ?? Date.now();
   const rawPorts = Array.isArray(live?.ports) ? live.ports : [];
-  const wanPort = rawPorts.find(
-    (p) => p && typeof p === "object" && typeof p.id === "string" && p.id.toLowerCase() === "eth0"
-  );
+  const remote = sys.remoteGateway === true;
+  const wanPort = rawPorts.find((p) => remote ? p?.role === "WAN1" : typeof p?.id === "string" && p.id.toLowerCase() === "eth0");
   const downMbps = wanPort && wanPort.ratesValid !== false ? finiteNum(wanPort.rxMbps) : undefined;
   const upMbps = wanPort && wanPort.ratesValid !== false ? finiteNum(wanPort.txMbps) : undefined;
   const latMs = finiteNum(sys.wanLatencyMs);
@@ -64,7 +63,7 @@ export function mergeLiveTelemetry(
 
   const wanOnline = sys.wanOnline === true;
   const wanIpStr = typeof sys.wanIp === "string" && sys.wanIp ? sys.wanIp : undefined;
-  const wanLabel = wanIpStr
+  const wanLabel = remote ? `WAN1 / ${wanIpStr || "—"}` : wanIpStr
     ? `WAN (PPPoE) / ${wanIpStr}`
     : wanOnline
       ? tr("WAN (PPPoE) (在线)")
@@ -77,11 +76,17 @@ export function mergeLiveTelemetry(
 
   const nextRouterRaw = {
     ...base.router,
-    osVersion: (typeof sys.osVersion === "string" && sys.osVersion) || base.router.osVersion,
+    remoteGateway: remote,
+    acState: remote ? cleanStr(sys.acState) : undefined,
+    wanBytes24h: finiteNum(sys.wanBytes24h),
+    ispPeakMbps: remote ? undefined : base.router.ispPeakMbps,
+    model: remote ? cleanStr(sys.host) || "—" : base.router.model,
+    cpuModel: remote ? cleanStr(sys.cpuModel) || "—" : base.router.cpuModel,
+    osVersion: (typeof sys.osVersion === "string" && sys.osVersion) || (remote ? "—" : base.router.osVersion),
     kernelVersion:
       typeof sys.kernelVersion === "string" && sys.kernelVersion
         ? `Linux ${sys.kernelVersion}`
-        : base.router.kernelVersion,
+        : remote ? "" : base.router.kernelVersion,
     gatewayIp:
       inferGatewayIp(
         (sys as { lanIp?: string }).lanIp,
@@ -110,7 +115,7 @@ export function mergeLiveTelemetry(
     ispDisplay: typeof sys.wanIsp === "string" && sys.wanIsp ? sys.wanIsp : undefined,
     ispAsn: typeof sys.wanAsn === "string" && sys.wanAsn ? sys.wanAsn : undefined,
     ispCarrierId: sys.wanCarrierId || undefined,
-    publicState: wanIpStr ? (tr("PPPoE 已拨号 / 桥接直通")) : (tr("WAN 未拨号")),
+    publicState: remote ? wanLabel : wanIpStr ? (tr("PPPoE 已拨号 / 桥接直通")) : (tr("WAN 未拨号")),
   };
   const nextRouter = reuseObjectIfEqual(base.router, nextRouterRaw, 4);
 

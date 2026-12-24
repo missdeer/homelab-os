@@ -171,6 +171,10 @@ export interface LiveTelemetryPayload {
     online?: boolean;
   }>;
   system: {
+    remoteGateway?: boolean;
+    acState?: string;
+    wanBytes24h?: number;
+    cpuModel?: string;
     host: string;
     osVersion: string;
     kernelVersion?: string;
@@ -197,6 +201,7 @@ export interface LiveTelemetryPayload {
   };
   ports: Array<{
     id: string;
+    role?: "WAN1" | "WAN2" | "LAN";
     status: "up-2.5g" | "up-1g" | "down";
     speedMbps: number;
     duplex: string;

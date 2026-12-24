@@ -155,7 +155,7 @@ export function MobileConsoleV6({ snap, unreadAlarms, onNavigate }: MobileConsol
     {
       dest: "speed",
       title: tr("即时测速"),
-      metric: ispPeakMbps > 0 ? tr("带宽 {0} Mbps", Math.round(ispPeakMbps)) : "",
+      metric: ispPeakMbps && ispPeakMbps > 0 ? tr("带宽 {0} Mbps", Math.round(ispPeakMbps)) : "",
       tileCls: "bg-[var(--u5-subtle)] text-[var(--u5-ink-2)]",
       icon: <Speed size={18} strokeWidth={1.9} variant="line-duo" />,
     },

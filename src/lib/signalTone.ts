@@ -5,7 +5,7 @@ import { tr } from "../i18n/index.ts";
  *
  * Wi-Fi RSSI scale:
  *   >= -55 dBm : 极佳 (excellent, green)
- *   >= -65 dBm : 良好 (good, green)
+ *   >= -65 dBm : 良好 (good, blue)
  *   >= -72 dBm : 偏弱 (fair / weak, amber)
  *   <  -72 dBm : 临界 (poor / critical, red)
  *   "弱信号" threshold = < -65 dBm everywhere.
@@ -35,20 +35,20 @@ export function isWeakWifiRssi(rssi: number | null | undefined): boolean {
   return tier === "fair" || tier === "poor";
 }
 
+export const WIFI_TONES = {
+  excellent: { text: "text-[var(--wifi-excellent)]", color: "var(--u5-ok)", dot: "bg-[var(--u5-ok)]" },
+  good: { text: "text-[var(--wifi-good)]", color: "var(--u5-blue)", dot: "bg-[var(--u5-blue)]" },
+  fair: { text: "text-[var(--wifi-fair)]", color: "var(--u5-warn)", dot: "bg-[var(--u5-warn)]" },
+  poor: { text: "text-[var(--u5-bad)]", color: "var(--u5-bad)", dot: "bg-[var(--u5-bad)]" },
+  unknown: { text: "text-[var(--u5-ink-3)]", color: "var(--u5-ink-3)", dot: "bg-[var(--u5-ink-3)]" },
+} as const;
+
 export function wifiSignalTextClass(rssi: number | null | undefined): string {
-  const tier = classifyWifiRssi(rssi);
-  if (tier === "excellent" || tier === "good") return "text-[var(--u5-ok)]";
-  if (tier === "fair") return "text-[var(--u5-warn)]";
-  if (tier === "poor") return "text-[var(--u5-bad)]";
-  return "text-[var(--u5-ink-3)]";
+  return WIFI_TONES[classifyWifiRssi(rssi)].text;
 }
 
 export function wifiSignalColorVar(rssi: number | null | undefined): string {
-  const tier = classifyWifiRssi(rssi);
-  if (tier === "excellent" || tier === "good") return "var(--u5-ok)";
-  if (tier === "fair") return "var(--u5-warn)";
-  if (tier === "poor") return "var(--u5-bad)";
-  return "var(--u5-ink-3)";
+  return WIFI_TONES[classifyWifiRssi(rssi)].color;
 }
 
 export function wifiSignalLabel(rssi: number | null | undefined): string {

@@ -437,6 +437,9 @@ export interface NetworkSnapshot {
   tick: number;
   scenario: SimScenario;
   router: {
+    remoteGateway?: boolean;
+    acState?: string;
+    wanBytes24h?: number;
     model: string;
     cpuModel: string;
     osVersion: string;
@@ -474,7 +477,7 @@ export interface NetworkSnapshot {
     ispDisplay?: string;
     ispAsn?: string;
     ispCarrierId?: "telecom" | "unicom" | "mobile" | "other";
-    ispPeakMbps: number;
+    ispPeakMbps?: number;
     publicState: string;
   };
   apNodes: ApRadioNode[];

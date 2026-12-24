@@ -19,15 +19,18 @@ func (h toolsRoutes) register(mux *http.ServeMux) {
 	ob := opsBridge{a}
 	(auditRoutes{a}).register(mux)
 	(timelineRoutes{a}).register(mux)
-	mux.HandleFunc("/api/v1/tools/confirm", h.handleConfirm)
 	mux.HandleFunc("/api/v1/tools/docker/logs/stream", db.handleDockerLogStream)
 	mux.HandleFunc("/api/v1/tools/docker/history", db.handleDockerHistory)
 	mux.HandleFunc("/api/v1/tools/docker/inspect", db.handleDockerInspect)
-	mux.HandleFunc("/api/v1/tools/caddy/routes", db.handleCaddyRoutes)
+	if a.life.cfg.GatewaySSH != "" {
+		return
+	}
 	mux.HandleFunc("/api/v1/tools/storage/usage", hw.handleUsage)
 	mux.HandleFunc("/api/v1/tools/storage/wake", hw.handleDiskWake)
 	mux.HandleFunc("/api/v1/tools/storage/smart", hw.handleSmart)
 	mux.HandleFunc("/api/v1/tools/storage/samba", ob.handleSambaSessions)
+	mux.HandleFunc("/api/v1/tools/confirm", h.handleConfirm)
+	mux.HandleFunc("/api/v1/tools/caddy/routes", db.handleCaddyRoutes)
 	mux.HandleFunc("/api/v1/tools/snapshots", ob.handleSnapshots)
 	mux.HandleFunc("/api/v1/system/config-restore", ob.handleSnapshotRestore)
 	mux.HandleFunc("/api/v1/tools/conntrack", ob.handleConntrack)

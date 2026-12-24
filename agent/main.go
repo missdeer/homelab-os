@@ -22,6 +22,7 @@ import (
 const AgentVersion = "1.0.0"
 
 type Config struct {
+	GatewaySSH   string
 	ListenAddr   string
 	StaticDir    string
 	DataDir      string
@@ -180,6 +181,7 @@ func main() {
 	time.Local = cstZone
 	dataDefault := defaultDataDir()
 	cfg := Config{}
+	flag.StringVar(&cfg.GatewaySSH, "gateway-ssh", "", "Read a Debian gateway over SSH (user@host or SSH alias)")
 	flag.StringVar(&cfg.ListenAddr, "listen", "127.0.0.1:4180", "HTTP listen address")
 	flag.StringVar(&cfg.StaticDir, "static", defaultStaticDir(dataDefault), "Static frontend dist directory")
 	flag.StringVar(&cfg.DataDir, "data", dataDefault, "Persistent data directory")
@@ -188,6 +190,12 @@ func main() {
 	flag.StringVar(&cfg.MihomoSecret, "mihomo-secret", os.Getenv("MIHOMO_SECRET"), "Mihomo external controller secret")
 	flag.Parse()
 
+	if cfg.GatewaySSH != "" && (strings.HasPrefix(cfg.GatewaySSH, "-") || strings.ContainsAny(cfg.GatewaySSH, " \r\n\t") || isInstalledRouterEnv(cfg.DataDir)) {
+		log.Fatal("invalid SSH destination or conflicting installed router mode")
+	}
+	if cfg.GatewaySSH != "" {
+		cfg.MihomoURL, cfg.MihomoSecret = "", ""
+	}
 	if err := prepareRouter(cfg); err != nil {
 		log.Fatalf("router resource protection: %v", err)
 	}

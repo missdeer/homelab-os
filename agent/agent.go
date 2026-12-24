@@ -157,6 +157,7 @@ type agentClientIdentity struct {
 // Snapshot fields are protected by mu; telemetry publication is serialized by
 // publishMu and published atomically via cachedTelem.
 type agentTelemetryCaches struct {
+	gateway        atomic.Pointer[gatewaySample]
 	mu             sync.RWMutex
 	cachedClients  []ClientTelemetry
 	cachedSystem   SystemTelemetry
@@ -186,6 +187,9 @@ type agentTelemetryCaches struct {
 // radiosUpdatedAt are protected by mu; radiosMu serializes AP radio fetches
 // (acquired before mu); lastSurveyAt is protected by surveyMu.
 type agentWirelessState struct {
+	ac              acCollector // only accessed by backgroundProber
+	acNodes         []APNodeTelemetry
+	acState         string
 	mu              sync.Mutex
 	apClients       map[string]apClientInfo
 	apLastOk        time.Time
@@ -330,8 +334,10 @@ func (a *Agent) initRuntime(cfg Config) {
 	a.loadAliases()
 	a.clients.clientModels = loadClientModels(cfg.DataDir)
 	a.restoreRates()
-	a.sub.fan.RestorePersisted()
-	(opsBridge{a}).recoverPendingNikkiRollback()
+	if cfg.GatewaySSH == "" {
+		a.sub.fan.RestorePersisted()
+		(opsBridge{a}).recoverPendingNikkiRollback()
+	}
 	a.life.kernelVersion = readTrim("/proc/sys/kernel/osrelease")
 	a.life.osVersion = ""
 	for _, line := range strings.Split(readTrim("/etc/openwrt_release"), "\n") {
@@ -357,13 +363,18 @@ func (a *Agent) startBackgroundWorkers() {
 		a.startWorker(func() { dbb.refreshClientSparklinesLoop(a.life.ctx) })
 	}
 	a.startWorker(func() { a.sub.notify.run(a.life.ctx) })
+	a.startWorker(a.backgroundProber)
+	a.startWorker(a.wanProber)
+	a.startWorker(a.telemetryPublisher)
+	if a.life.cfg.GatewaySSH != "" {
+		a.startWorker(a.gatewaySampler)
+		return
+	}
 	if installedRouter {
 		a.startWorker(func() { (opsBridge{a}).listenForRestores(guardian.RestoreSocket) })
 		a.startWorker(func() { a.sub.policy6.runReconciler(a.life.ctx) })
 	}
 	a.startWorker(a.portSampler)
-	a.startWorker(a.backgroundProber)
-	a.startWorker(a.wanProber)
 	a.startWorker(a.fanGuardWorker)
 	a.startWorker((gatewayBridge{a}).watchWANAddresses)
 	if a.life.cfg.DataDir == routerDataDir {
@@ -373,7 +384,6 @@ func (a *Agent) startBackgroundWorkers() {
 	a.startWorker(func() { a.sub.traffic.flushLoop(a.life.ctx) })
 	a.startWorker(func() { a.sub.ipVendors.Run(a.life.ctx, a.sub.traffic) })
 	a.startWorker(func() { a.sub.autopilot.Run(a.life.ctx, a) })
-	a.startWorker(a.telemetryPublisher)
 }
 
 func (a *Agent) uiActive() bool {

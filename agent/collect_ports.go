@@ -10,6 +10,7 @@ import (
 )
 
 type rawPortRead struct {
+	role     string
 	name     string
 	state    string
 	speed    int
@@ -67,7 +68,10 @@ func readSysfsPorts() ([]rawPortRead, map[string]bool) {
 func (a *Agent) samplePortsNow() {
 	// Read all /sys/class/net files completely OUTSIDE domain locks so slow NIC/sysfs calls never block telemetry.
 	reads, present := readSysfsPorts()
+	a.recordPorts(reads, present)
+}
 
+func (a *Agent) recordPorts(reads []rawPortRead, present map[string]bool) {
 	now := time.Now()
 	ports := make([]PortTelemetry, 0, len(reads))
 	histSamples := make([]portSampleInput, 0, len(reads))
@@ -87,7 +91,7 @@ func (a *Agent) samplePortsNow() {
 		if linkUp {
 			if prev, ok := a.rates.prevPortSamples[rd.name]; ok {
 				dt := rd.sampleAt.Sub(prev.ts).Seconds()
-				if rd.name == "eth0" && dt > 0.2 && prev.rxValid && prev.txValid && rd.rxOK && rd.txOK {
+				if (rd.role == "WAN1" || rd.role == "" && rd.name == "eth0") && dt > 0.2 && prev.rxValid && prev.txValid && rd.rxOK && rd.txOK {
 					a.rates.wanRates = appendRate(a.rates.wanRates, rd.sampleAt, dt, rd.txB, rd.rxB, prev.txB, prev.rxB)
 				}
 				if dt > 0 && prev.rxValid && rd.rxOK && rd.rxB >= prev.rxB {
@@ -144,6 +148,7 @@ func (a *Agent) samplePortsNow() {
 			rxPtr, txPtr = &rx, &tx
 		}
 		ports = append(ports, PortTelemetry{
+			Role:       rd.role,
 			ID:         rd.name,
 			Status:     status,
 			SpeedMbps:  speedPtr,
@@ -183,7 +188,7 @@ func (a *Agent) readPorts() []PortTelemetry {
 	a.cache.mu.RLock()
 	out := append([]PortTelemetry(nil), a.cache.cachedPorts...)
 	a.cache.mu.RUnlock()
-	if len(out) == 0 {
+	if len(out) == 0 && a.life.cfg.GatewaySSH == "" {
 		a.samplePortsNow()
 		a.cache.mu.RLock()
 		out = append([]PortTelemetry(nil), a.cache.cachedPorts...)

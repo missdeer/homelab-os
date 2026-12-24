@@ -1,5 +1,6 @@
 import { tr } from "../i18n/index.ts";
 import { N150Chassis } from "./N150Chassis";
+import { IconNetwork } from "./v5/KubaiIcons";
 import type { DeviceKind, EthernetPort } from "../types/network";
 
 export type GlyphKind =
@@ -220,6 +221,9 @@ export function HardwareGlyph({
         );
 
       case "gateway":
+        if (ports?.some((port) => !/^eth\d+$/i.test(port.id))) {
+          return <IconNetwork size={{xs:24, sm:32, md:40, lg:64}[size]} />;
+        }
         return <N150Chassis size={{xs:27, sm:35, md:86, lg:132}[size]} ports={ports} />;
 
       case "ap":

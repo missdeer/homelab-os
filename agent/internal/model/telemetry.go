@@ -112,6 +112,10 @@ type TrafficTotals struct {
 }
 
 type SystemTelemetry struct {
+	RemoteGateway  bool                 `json:"remoteGateway,omitempty"`
+	ACState        string               `json:"acState,omitempty"`
+	WANBytes24h    *uint64              `json:"wanBytes24h,omitempty"`
+	CPUModel       string               `json:"cpuModel,omitempty"`
 	Host           string               `json:"host"`
 	OSVersion      string               `json:"osVersion"`
 	KernelVersion  string               `json:"kernelVersion"`
@@ -139,6 +143,7 @@ type SystemTelemetry struct {
 }
 
 type PortTelemetry struct {
+	Role       string   `json:"role,omitempty"`
 	ID         string   `json:"id"`
 	Status     string   `json:"status"`
 	SpeedMbps  *int     `json:"speedMbps"`
@@ -166,6 +171,7 @@ type DiskTelemetry struct {
 }
 
 type ClientTelemetry struct {
+	BindingName   string    `json:"-"`
 	MAC           string    `json:"mac"`
 	IP            string    `json:"ip"`
 	Hostname      string    `json:"hostname"`

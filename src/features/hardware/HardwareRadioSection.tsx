@@ -13,31 +13,26 @@ import {
 } from "../../engine/liveAdapter";
 import {
   classifyWifiRssi,
+  WIFI_TONES,
   isWeakWifiRssi,
   wifiSignalLabel,
   wifiSignalTextClass,
 } from "../../lib/signalTone";
 import { HardwareGlyph } from "../../components/HardwareGlyph";
+import { ControllerAPs } from "./ControllerAPs";
 import {
   CapsuleSeg,
   DualAreaChart,
   OutlineSeg,
   SignalBars,
   fmtCompactRate,
+  fmtUptimeZh,
 } from "../../components/v5/UniFiPrimitives";
 import {
   GaussianSpectrumSvg,
   RadioInterferenceBarChart,
   fmtFreqGhz,
 } from "./RadioCharts";
-
-function signalBadgeClass(dbm: number | null): string {
-  const tier = classifyWifiRssi(dbm);
-  if (tier === "excellent" || tier === "good") return "bg-[var(--u5-ok-soft)] text-[var(--u5-ok)]";
-  if (tier === "fair") return "bg-[var(--u5-warn-soft)] text-[var(--u5-warn)]";
-  if (tier === "poor") return "bg-[var(--u5-bad-soft)] text-[var(--u5-bad)]";
-  return "text-[var(--u5-ink-3)]";
-}
 
 function bandChannelSummary(radio: LiveRadioStat | undefined, fallbackCount: number) {
   if (!radio) {
@@ -65,6 +60,7 @@ function bandChannelSummary(radio: LiveRadioStat | undefined, fallbackCount: num
 }
 
 function RadioClientsList({
+  controller,
   wifiOnline,
   filteredWifiClients,
   wifiClientFilter,
@@ -74,6 +70,7 @@ function RadioClientsList({
   compact,
   onSelectClient,
 }: {
+  controller: boolean;
   wifiOnline: ClientDevice[];
   filteredWifiClients: ClientDevice[];
   wifiClientFilter: "all" | "5g" | "2.4g" | "iot" | "weak";
@@ -135,7 +132,9 @@ function RadioClientsList({
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[length:var(--u5-fs-md)] font-medium text-[var(--u5-ink)]">{c.alias || c.name}</div>
-                    <div className="u5-mono mt-0.5 text-[length:var(--u5-fs-sm)] uppercase text-[var(--u5-ink-3)]">{c.band}</div>
+                    <div className="u5-mono mt-0.5 truncate text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]">
+                      {controller && c.uplinkLabel ? `${c.uplinkLabel} / ` : ""}{c.band?.toUpperCase()}
+                    </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-0.5">
                     <span className={`u5-mono inline-flex items-center gap-1.5 whitespace-nowrap text-[length:var(--u5-fs-sm)] font-medium ${wifiSignalTextClass(signal)}`}>
@@ -148,22 +147,22 @@ function RadioClientsList({
                         "—"
                       )}
                     </span>
-                    <span className="u5-mono whitespace-nowrap text-[length:var(--u5-fs-xs)]">
+                    {controller ? <span className="u5-mono text-xs text-[var(--u5-ink-3)]">{fmtUptimeZh(c.uptimeSec)}</span> : <span className="u5-mono whitespace-nowrap text-[length:var(--u5-fs-xs)]">
                       <span className="text-[var(--rate-up)]">↑ {fmtCompactRate(c.txMbps)}</span>{" "}
                       <span className="text-[var(--rate-down)]">↓ {fmtCompactRate(c.rxMbps)}</span>
-                    </span>
+                    </span>}
                   </div>
                   <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-[var(--u5-ink-3)] transition-transform group-open:rotate-90" />
                 </summary>
                 <div className="mb-3 ml-12 flex flex-col gap-1.5 rounded-[var(--u5-r-panel)] bg-[var(--u5-subtle)]/70 px-3 py-2.5 text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-2)] [overflow-wrap:anywhere]">
                   <div className="flex items-center justify-between gap-2">
-                    <span>{c.uplinkLabel || "—"} / {c.ssid || "—"}</span>
-                    <span className="u5-mono shrink-0">
+                    <span>{controller ? "SSID" : c.uplinkLabel || "—"} / {c.ssid || "—"}</span>
+                    {!controller && <span className="u5-mono shrink-0">
                       {tr("协商速率 {0}", typeof c.linkSpeedMbps === "number" && c.linkSpeedMbps > 0 ? `${c.linkSpeedMbps} Mbps` : "—")}
-                    </span>
+                    </span>}
                   </div>
                   <button type="button" className="min-h-8 text-left font-medium text-[var(--u5-blue)]" onClick={() => onSelectClient(c.id)}>
-                    {tr("查看终端详情 ({0}) →", c.ip)}
+                    {tr("查看终端详情 ({0}) →", c.ip || c.mac)}
                   </button>
                 </div>
               </details>
@@ -174,11 +173,11 @@ function RadioClientsList({
         <div className="overflow-x-auto px-3.5 pb-3.5 lg:px-0 lg:pb-0">
           <table className="u5-table w-full table-fixed">
             <colgroup>
-              <col style={{ width: "25%" }} />
+              <col style={{ width: controller ? "30%" : "25%" }} />
               <col style={{ width: "24%" }} />
               <col style={{ width: "8%" }} />
-              <col style={{ width: "12%" }} />
-              <col style={{ width: "17%" }} />
+              {!controller && <col style={{ width: "12%" }} />}
+              <col style={{ width: controller ? "24%" : "17%" }} />
               <col style={{ width: "14%" }} />
             </colgroup>
             <thead>
@@ -186,15 +185,15 @@ function RadioClientsList({
                 <th>{tr("无线终端")}</th>
                 <th>{tr("接入节点与 SSID")}</th>
                 <th>{tr("频段")}</th>
-                <th>{tr("协商速率")}</th>
+                {!controller && <th>{tr("协商速率")}</th>}
                 <th>{tr("信号强度")}</th>
-                <th className="text-right">{tr("实时速率")}</th>
+                <th className="text-right">{controller ? tr("在线时长") : tr("实时速率")}</th>
               </tr>
             </thead>
             <tbody>
               {filteredWifiClients.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]">
+                  <td colSpan={controller ? 5 : 6} className="py-6 text-center text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]">
                     {tr("无匹配终端")}
                   </td>
                 </tr>
@@ -208,26 +207,26 @@ function RadioClientsList({
                           <HardwareGlyph kind={c.kind} size="xs" />
                           <div className="min-w-0">
                             <div className="truncate font-medium text-[var(--u5-ink)]">{c.alias || c.name}</div>
-                            <div className="u5-mono text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{c.ip}</div>
+                            <div className="u5-mono truncate text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{c.name === c.ip ? c.mac : c.ip || "—"}</div>
                           </div>
                         </div>
                       </td>
                       <td>
-                        <div className="text-[var(--u5-ink)]">{c.uplinkLabel || "—"}</div>
-                        <div className="u5-mono text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{c.ssid || (c.band ? c.band.toUpperCase() : "—")}</div>
+                        <div className="truncate text-[var(--u5-ink)]">{c.uplinkLabel || "—"}</div>
+                        <div className="u5-mono truncate text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{c.ssid || "—"}</div>
                       </td>
                       <td className="u5-mono whitespace-nowrap uppercase text-[var(--u5-ink-2)]">{c.band || "—"}</td>
-                      <td className="u5-mono whitespace-nowrap text-[var(--u5-ink)]">
+                      {!controller && <td className="u5-mono whitespace-nowrap text-[var(--u5-ink)]">
                         {typeof c.linkSpeedMbps === "number" && c.linkSpeedMbps > 0 ? `${c.linkSpeedMbps} Mbps` : "—"}
-                      </td>
+                      </td>}
                       <td className="u5-mono whitespace-nowrap">
                         {dbm != null ? (
-                          <span className="inline-flex items-center gap-2">
-                            <span className={`inline-flex items-center ${wifiSignalTextClass(dbm)}`}>
+                          <span className={`inline-flex items-center gap-2 ${wifiSignalTextClass(dbm)}`}>
+                            <span className="inline-flex items-center">
                               <SignalBars dbm={dbm} />
                               {dbm} dBm
                             </span>
-                            <span className={`rounded-full px-1.5 py-0.5 text-[length:var(--u5-fs-xs)] font-medium ${signalBadgeClass(dbm)}`}>
+                            <span className="u5-badge bg-current/10">
                               {wifiSignalLabel(dbm)}
                             </span>
                           </span>
@@ -236,8 +235,10 @@ function RadioClientsList({
                         )}
                       </td>
                       <td className="u5-mono whitespace-nowrap text-right text-[length:var(--u5-fs-sm)]">
-                        <span className="text-[var(--rate-up)]">↑{fmtCompactRate(c.txMbps)}</span>{" "}
-                        <span className="text-[var(--rate-down)]">↓{fmtCompactRate(c.rxMbps)}</span>
+                        {controller ? fmtUptimeZh(c.uptimeSec) : <>
+                          <span className="text-[var(--rate-up)]">↑{fmtCompactRate(c.txMbps)}</span>{" "}
+                          <span className="text-[var(--rate-down)]">↓{fmtCompactRate(c.rxMbps)}</span>
+                        </>}
                       </td>
                     </tr>
                   );
@@ -435,16 +436,17 @@ export function HardwareRadioSection({
   }, []);
 
   useEffect(() => {
+    if (snap.router.remoteGateway) return;
     void loadRadios(false);
     return () => {
       radioSeq.current += 1;
     };
-  }, [loadRadios]);
+  }, [loadRadios, snap.router.remoteGateway]);
 
   const wifiOnline = useMemo(
     () =>
       snap.clients
-        .filter((c) => c.online && c.band !== "wired")
+        .filter((c) => c.online && (c.band === "5g" || c.band === "2.4g" || c.band === "iot"))
         .sort((a, b) => {
           const sa = typeof a.signalDbm === "number" && a.signalDbm < 0 ? a.signalDbm : Number.POSITIVE_INFINITY;
           const sb = typeof b.signalDbm === "number" && b.signalDbm < 0 ? b.signalDbm : Number.POSITIVE_INFINITY;
@@ -490,6 +492,18 @@ export function HardwareRadioSection({
     return true;
   });
 
+  const stationList = <RadioClientsList
+    controller={!!snap.router.remoteGateway}
+    wifiOnline={wifiOnline} filteredWifiClients={filteredWifiClients}
+    wifiClientFilter={wifiClientFilter} onFilterChange={setWifiClientFilter}
+    count5g={count5g} sigWeak={sigWeak} compact={compact} onSelectClient={onSelectClient}
+  />;
+  if (snap.router.remoteGateway) {
+    return <>
+      <ControllerAPs snap={snap} />
+      {snap.router.acState === "online" && stationList}
+    </>;
+  }
   const bandCards = [
     { key: "5g", title: tr("5 GHz 信道"), info: band5g, padCls: "lg:pr-5" },
     { key: "24g", title: tr("2.4 GHz 信道"), info: band24g, padCls: "lg:px-5" },
@@ -633,27 +647,27 @@ export function HardwareRadioSection({
               </span>
             </div>
             <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--u5-subtle)]">
-              <div style={{ width: `${(sigGreat / sigDenominator) * 100}%` }} className="bg-[var(--u5-ok)]" />
-              <div style={{ width: `${(sigGood / sigDenominator) * 100}%` }} className="bg-[var(--u5-ok)]/55" />
-              <div style={{ width: `${(sigFair / sigDenominator) * 100}%` }} className="bg-[var(--u5-warn)]" />
-              <div style={{ width: `${(sigPoor / sigDenominator) * 100}%` }} className="bg-[var(--u5-bad)]" />
+              <div style={{ width: `${(sigGreat / sigDenominator) * 100}%` }} className={WIFI_TONES.excellent.dot} />
+              <div style={{ width: `${(sigGood / sigDenominator) * 100}%` }} className={WIFI_TONES.good.dot} />
+              <div style={{ width: `${(sigFair / sigDenominator) * 100}%` }} className={WIFI_TONES.fair.dot} />
+              <div style={{ width: `${(sigPoor / sigDenominator) * 100}%` }} className={WIFI_TONES.poor.dot} />
             </div>
             <div className="u5-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[var(--u5-ok)]" />
+              <span className={`inline-flex items-center gap-1 ${WIFI_TONES.excellent.text}`}>
+                <span className="h-2 w-2 rounded-full bg-current" />
                 {tr("极佳 {0}", sigGreat)}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[var(--u5-ok)]/55" />
+              <span className={`inline-flex items-center gap-1 ${WIFI_TONES.good.text}`}>
+                <span className="h-2 w-2 rounded-full bg-current" />
                 {tr("良好 {0}", sigGood)}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[var(--u5-warn)]" />
+              <span className={`inline-flex items-center gap-1 ${WIFI_TONES.fair.text}`}>
+                <span className="h-2 w-2 rounded-full bg-current" />
                 {tr("偏弱 {0}", sigFair)}
               </span>
               {sigPoor > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[var(--u5-bad)]" />
+                <span className={`inline-flex items-center gap-1 ${WIFI_TONES.poor.text}`}>
+                  <span className="h-2 w-2 rounded-full bg-current" />
                   {tr("临界 {0}", sigPoor)}
                 </span>
               )}
@@ -697,16 +711,7 @@ export function HardwareRadioSection({
         </section>
       </div>
 
-      <RadioClientsList
-        wifiOnline={wifiOnline}
-        filteredWifiClients={filteredWifiClients}
-        wifiClientFilter={wifiClientFilter}
-        onFilterChange={setWifiClientFilter}
-        count5g={count5g}
-        sigWeak={sigWeak}
-        compact={compact}
-        onSelectClient={onSelectClient}
-      />
+      {stationList}
     </>
   );
 }

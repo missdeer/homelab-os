@@ -406,11 +406,10 @@ export const TrafficSparkline = InlineSparkline;
 export function SignalBars({ dbm }: { dbm?: number }) {
   if (dbm === undefined || dbm === 0) return null;
   const lvl = dbm >= WIFI_EXCELLENT_DBM ? 4 : dbm >= WIFI_GOOD_DBM ? 3 : dbm >= WIFI_FAIR_DBM ? 2 : 1;
-  const col = lvl >= 3 ? "var(--u5-ok)" : lvl === 2 ? "var(--u5-warn)" : "var(--u5-bad)";
   return (
     <svg width="14" height="12" viewBox="0 0 14 12" fill="none" className="mr-1.5 inline-block shrink-0">
       {[[1, 8, 2, 3], [4.2, 6, 2, 5], [7.4, 3.5, 2, 7.5], [10.6, 1, 2, 10]].map(([x, y, w, h], idx) => (
-        <rect key={idx} x={x} y={y} width={w} height={h} rx="0.7" fill={idx < lvl ? col : "var(--u5-border)"} />
+        <rect key={idx} x={x} y={y} width={w} height={h} rx="0.7" fill={idx < lvl ? "currentColor" : "var(--u5-border)"} />
       ))}
     </svg>
   );
@@ -444,10 +443,11 @@ export function WifiSignalRuler({
     <>
       <div className="relative flex h-7 items-center">
         <div className="flex h-[5px] w-full overflow-hidden rounded-full bg-[var(--u5-subtle)]">
-          {/* -90..-72 (30%) | -72..-65 (11.7%) | -65..-30 (58.3%) */}
+          {/* -90..-72 | -72..-65 | -65..-55 | -55..-30 */}
           <span className="h-full w-[30%] bg-[var(--u5-bad)]/75" />
           <span className="h-full w-[11.7%] bg-[var(--u5-warn)]/75" />
-          <span className="h-full w-[58.3%] bg-[var(--u5-ok)]/80" />
+          <span className="h-full w-[16.7%] bg-[var(--u5-blue)]/80" />
+          <span className="h-full flex-1 bg-[var(--u5-ok)]/80" />
         </div>
         {positionedDots.map((d) =>
           onSelectClient ? (

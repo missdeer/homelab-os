@@ -179,11 +179,13 @@ export interface DriveV5Props {
 
 export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
   const dataDrives = useDataDrives(snap);
+  const remote = useTelemetrySlice((s) => s.snap.router.remoteGateway);
   const [usageRoot, setUsageRoot] = useState<"nvme" | "sata">("nvme");
   const [fileRoot, setFileRoot] = useState<"nvme" | "sata">("nvme");
   const [hdIdle, setHdIdle] = useState<HdIdleSummary | null>(null);
 
   useEffect(() => {
+    if (remote) return;
     const ctrl = new AbortController();
     getJSON<HdIdleSummary>("/api/v1/system/hd-idle", ctrl.signal)
       .then((res) => {
@@ -193,7 +195,7 @@ export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
         if (!ctrl.signal.aborted) console.warn("Failed to load hd-idle summary", err);
       });
     return () => ctrl.abort();
-  }, []);
+  }, [remote]);
 
   const syncFileRoot = useCallback((root: string) => {
     if (root === "nvme" || root === "sata") setFileRoot(root);
@@ -203,6 +205,21 @@ export function DriveV5({ snap, section, onSelectSection }: DriveV5Props) {
     setFileRoot(getDriveRootKey(d));
     onSelectSection("files");
   }, [onSelectSection]);
+
+  if (remote) {
+    return (
+      <section className="u5-m-card mx-auto my-4 flex w-full max-w-xl flex-col gap-4 p-4">
+        <span className="u5-sec-title">{tr("本地存储")}</span>
+        {!dataDrives.length && <span className="text-sm text-[var(--u5-ink-3)]">{tr("未配置数据卷")}</span>}
+        {dataDrives.map((drive) => (
+          <div key={drive.id} className="flex flex-wrap justify-between gap-2 text-sm">
+            <span>{drive.name} / {drive.filesystem}</span>
+            <span className="u5-mono">{tr("总容量 {0} / 已用 {1}", fmtGb(drive.totalGb), fmtGb(drive.usedGb))}</span>
+          </div>
+        ))}
+      </section>
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--u5-m-bg)] md:flex-row md:overflow-hidden md:bg-[var(--u5-canvas)]">

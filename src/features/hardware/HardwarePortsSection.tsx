@@ -70,10 +70,10 @@ export function HardwarePortsSection({
 
   return (
     <section className="u5-m-card flex flex-col gap-3.5 p-4 lg:!rounded-none lg:!border-0 lg:!bg-transparent lg:p-0 lg:!shadow-none">
-      {!compact && (
+      {(!compact || snap.router.remoteGateway) && (
         <div className="flex flex-col gap-0.5">
           <span className="whitespace-nowrap text-[length:var(--u5-fs-md)] font-semibold text-[var(--u5-ink)]">
-            BKHD H31XF-N150
+            {snap.router.model}
           </span>
           <div className="u5-mono truncate text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
             {snap.router.cpuModel} / {snap.router.osVersion}
@@ -81,7 +81,7 @@ export function HardwarePortsSection({
         </div>
       )}
 
-      <div className="u5-n150-stage relative flex h-[210px] w-full items-center justify-center overflow-hidden sm:h-[250px] lg:h-[260px] [&_.bk-drawing]:!my-0 [&_.bk-drawing]:shrink-0">
+      {!snap.router.remoteGateway && <div className="u5-n150-stage relative flex h-[210px] w-full items-center justify-center overflow-hidden sm:h-[250px] lg:h-[260px] [&_.bk-drawing]:!my-0 [&_.bk-drawing]:shrink-0">
         <N150Chassis
           view={chassisView}
           manual={chassisManual}
@@ -100,7 +100,7 @@ export function HardwarePortsSection({
           online={true}
           rpm={fan?.rpm ?? snap.router.fanRpm}
         />
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-2">
         {chassisView === "front" ? (
@@ -113,7 +113,7 @@ export function HardwarePortsSection({
             />
           </div>
         ) : (
-          <div className="grid min-h-[84px] w-full grid-cols-6 items-center gap-1.5 lg:hidden" role="group" aria-label={tr("背面 6 口 2.5G 物理网口")}>
+          <div className={`grid min-h-[84px] w-full items-center gap-1.5 ${snap.router.remoteGateway ? "grid-cols-3" : "grid-cols-6 lg:hidden"}`} role="group" aria-label={snap.router.remoteGateway ? tr("物理网口链路详情") : tr("背面 6 口 2.5G 物理网口")}>
             {ports.map((p) => {
               const isSelected = activePort?.id === p.id;
               const up = p.status !== "down";
@@ -312,7 +312,7 @@ export function PortLinkTableSection({
                     <span className="font-medium text-[var(--u5-ink)]">{p.role}</span>
                     <PortPeerIcon port={p} size={20} />
                     <span className="w-0 flex-1 truncate text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]" title={portPeerName(p)}>
-                      {portPeerName(p) || tr("未接入")}
+                      {portPeerName(p) || (p.status === "down" ? tr("未接入") : "—")}
                     </span>
                   </div>
                 </td>

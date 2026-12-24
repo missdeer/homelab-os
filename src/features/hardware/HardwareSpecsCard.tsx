@@ -91,7 +91,7 @@ export function HardwareSpecsCard({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8 lg:border-t lg:border-[var(--u5-hairline)] lg:pt-6">
+    <div className={`grid grid-cols-1 gap-4 lg:gap-8 lg:border-t lg:border-[var(--u5-hairline)] lg:pt-6 ${snap.router.remoteGateway ? "" : "lg:grid-cols-2"}`}>
       <section className="u5-m-card flex flex-col gap-4 p-4 lg:gap-5 lg:!rounded-none lg:!border-0 lg:!bg-transparent lg:p-0 lg:!shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <span className="u5-sec-title">{compact ? tr("算力与传感器") : tr("算力、内存与主板传感器")}</span>
@@ -151,7 +151,7 @@ export function HardwareSpecsCard({
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-[var(--u5-hairline)] pt-3.5">
+        {!snap.router.remoteGateway && <div className="grid grid-cols-3 gap-x-4 gap-y-3 border-t border-[var(--u5-hairline)] pt-3.5">
           {sensorRows.map((s) => (
             <div key={s.label}>
               <div className="text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">{s.label}</div>
@@ -161,10 +161,10 @@ export function HardwareSpecsCard({
               )}
             </div>
           ))}
-        </div>
+        </div>}
       </section>
 
-      <section className="u5-m-card flex flex-col gap-5 p-4 lg:!rounded-none lg:!border-0 lg:!bg-transparent lg:p-0 lg:!shadow-none">
+      {!snap.router.remoteGateway && <section className="u5-m-card flex flex-col gap-5 p-4 lg:!rounded-none lg:!border-0 lg:!bg-transparent lg:p-0 lg:!shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <span className="u5-sec-title">{tr("平台规格、内置存储与接口状态")}</span>
           <span className="u5-mono text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]">
@@ -248,7 +248,7 @@ export function HardwareSpecsCard({
             ))}
           </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

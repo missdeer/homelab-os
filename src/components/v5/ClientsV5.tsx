@@ -87,7 +87,7 @@ export function ClientsV5({
     setModalTab("overview");
   }, [selectedClientId]);
 
-  const policies = useDevicePolicies(subTab === "list");
+  const policies = useDevicePolicies(subTab === "list" && !snap.router.remoteGateway);
   const control = useControlStatus();
   const managedMacs = useMemo(() => {
     const macs = managedDevices(policies.data?.devices ?? []);
@@ -132,7 +132,7 @@ export function ClientsV5({
     return (
       <div role="tabpanel" aria-label={tr("蓝牙终端")} className="u5-page">
         <MobileGlassHeader onBack={() => onSubTabChange("list")} backLabel={tr("返回网络终端")} title={tr("蓝牙终端")} />
-        <BluetoothPanel />
+        {snap.router.remoteGateway ? <span className="text-center text-sm text-[var(--u5-ink-3)]">{tr("蓝牙网关不可用")}</span> : <BluetoothPanel />}
       </div>
     );
   }

@@ -80,6 +80,9 @@ type SiteConfig struct {
 	ProbeTargets     ProbeTargets           `json:"probeTargets,omitempty"`
 	SpeedNodeLabel   string                 `json:"speedNodeLabel,omitempty"`
 
+	// Additional VPN client addresses per HTTPS console host, outside the device LAN.
+	HTTPSProxyClients map[string][]string `json:"httpsProxyClients,omitempty"`
+
 	// EscapeInterface is an out-of-band management port that device restrictions never cover.
 	EscapeInterface string                   `json:"escapeInterface,omitempty"`
 	Containers      map[string]ContainerInfo `json:"containers,omitempty"`

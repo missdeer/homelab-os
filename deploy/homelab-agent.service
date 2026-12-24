@@ -1,0 +1,19 @@
+[Unit]
+Description=HomeLab OS (remote Debian gateway)
+
+[Service]
+WorkingDirectory=%h/.local/share/homelab-os
+EnvironmentFile=%h/.local/share/homelab-os/gateway.env
+ExecStartPre=/usr/bin/test -n ${GATEWAY_SSH}
+ExecStart=%h/.local/share/homelab-os/homelab-agent -data %h/.local/share/homelab-os/data -static %h/.local/share/homelab-os/dist -gateway-ssh=${GATEWAY_SSH}
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=25
+UMask=0077
+NoNewPrivileges=true
+MemoryMax=512M
+CPUQuota=150%
+TasksMax=128
+
+[Install]
+WantedBy=default.target

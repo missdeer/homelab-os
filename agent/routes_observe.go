@@ -66,6 +66,12 @@ func (r observeRoutes) register(mux *http.ServeMux) {
 	gb := gatewayBridge{a}
 	pinger := NewHealthPinger(gb.probeHealthTarget)
 	pinger.observe = health.recordPing
+	if a.life.cfg.GatewaySSH != "" {
+		mux.HandleFunc("GET /api/v1/observe/overview", func(w http.ResponseWriter, r *http.Request) {
+			writeJSON(w, map[string]any{"ok": true, "pings": pinger.View(a.life.ctx, time.Now())})
+		})
+		return
+	}
 	rewrites := &DNSRewriteStore{
 		statePath: dnsRewriteStatePath,
 		hostsPath: dnsRewriteHostsPath,

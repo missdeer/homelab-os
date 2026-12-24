@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"homelab-agent/internal/config"
 	"homelab-agent/internal/guardian"
@@ -83,13 +84,19 @@ func conntrackCountPtr(ct *ConntrackSnapshot) *int {
 }
 
 func (a *Agent) observeClients() {
+	if a.life.cfg.GatewaySSH != "" && a.cache.gateway.Load() == nil {
+		return // A lost SSH session is not evidence that every client disconnected.
+	}
 	ct := a.conntrack()
 	clients := a.readClients(ct.PerIP)
 	ctTotal := -1
 	if ct != nil && !ct.SampledAt.IsZero() {
 		ctTotal = ct.Total
 	}
-	system := a.readSystem(ctTotal)
+	var system SystemTelemetry
+	if a.life.cfg.GatewaySSH == "" {
+		system = a.readSystem(ctTotal)
+	}
 	a.cache.mu.Lock()
 	a.cache.cachedClients = clients
 	a.cache.cachedSystem = system
@@ -100,7 +107,9 @@ func (a *Agent) observeClients() {
 	if a.sub.audit != nil {
 		a.sub.audit.ObserveWithAPState(clients, apReady)
 	}
-	a.sub.ctl.observeDevices(clients)
+	if a.life.cfg.GatewaySSH == "" {
+		a.sub.ctl.observeDevices(clients)
+	}
 }
 
 func (a *Agent) publishTelemetryLocked() {
@@ -122,7 +131,7 @@ func (a *Agent) publishTelemetryLocked() {
 	// on the private snapshot, without mutating slices shared with observers.
 	a.clients.mu.Lock()
 	for i := range clients {
-		clients[i].Alias = a.clients.aliases[clients[i].MAC]
+		clients[i].Alias = cmp.Or(a.clients.aliases[clients[i].MAC], clients[i].BindingName)
 	}
 	a.clients.mu.Unlock()
 
@@ -145,7 +154,17 @@ func (a *Agent) publishTelemetryLocked() {
 		dockers = []DockerTelemetry{}
 	}
 	dockers = describeContainers(a.siteConfig(), dockers)
-	sys.ConntrackCount = conntrackCountPtr(ct)
+	remote := a.life.cfg.GatewaySSH != ""
+	if remote {
+		if sample := a.cache.gateway.Load(); sample != nil {
+			sys = sample.System
+		} else {
+			sys = SystemTelemetry{RemoteGateway: true, LanIP: a.siteConfig().GatewayIP}
+			clients = []ClientTelemetry{}
+		}
+	} else {
+		sys.ConntrackCount = conntrackCountPtr(ct)
+	}
 	a.rates.mu.Lock()
 	sys.WanLatencyMs, sys.WanHopMs = a.rates.wanLatencies(time.Now())
 	sys.WanOnline = sys.WanIP != "" && !a.rates.lineDown(time.Now())
@@ -154,7 +173,7 @@ func (a *Agent) publishTelemetryLocked() {
 	a.rates.mu.Unlock()
 	// readSystem also runs during idle audits. Sample hardware only for an
 	// active UI, including the first cache miss after waking up.
-	if a.uiActive() {
+	if a.uiActive() && !remote {
 		sys.HardwareIO = a.sub.hardware.readHardwareIO(a.siteConfig())
 		if a.sub.fan != nil {
 			sys.Fan = a.sub.fan.Read()
@@ -168,7 +187,7 @@ func (a *Agent) publishTelemetryLocked() {
 	}
 	var mihomo MihomoTelemetry
 	var apps *activeAppsSummary
-	if a.sub.traffic != nil {
+	if a.sub.traffic != nil && !remote {
 		mihomo = (opsBridge{a}).readMihomoCached()
 		summary := a.sub.traffic.LatestSummary()
 		apps = summary.ActiveApps
@@ -180,13 +199,30 @@ func (a *Agent) publishTelemetryLocked() {
 		}
 	}
 	ports := a.readPorts()
+	if remote && a.sub.portHistory != nil {
+		for _, p := range ports {
+			if p.Role == "WAN1" && p.RatesValid {
+				for _, s := range a.sub.portHistory.Snapshot().Ports {
+					if s.ID == p.ID {
+						total := s.TotalRxBytes + s.TotalTxBytes
+						sys.WANBytes24h = &total
+					}
+				}
+			}
+		}
+	}
 	a.wireless.mu.Lock()
 	radios := append([]RadioTelemetry(nil), a.wireless.cachedRadios...)
+	nodes := a.wireless.acNodes
+	sys.ACState = a.wireless.acState
 	a.wireless.mu.Unlock()
+	if sys.ACState == "" {
+		nodes = buildAPNodesTelemetry(a.siteConfig(), clients, ports, radios)
+	}
 	snap := TelemetrySnapshot{
 		Mode:           "live",
 		Timestamp:      time.Now().UnixMilli(),
-		APNodes:        buildAPNodesTelemetry(a.siteConfig(), clients, ports, radios),
+		APNodes:        nodes,
 		System:         sys,
 		Ports:          ports,
 		Disks:          disks,
@@ -318,7 +354,7 @@ func (a *Agent) telemetryPublisher() {
 			}
 			continue
 		case <-a.cache.refreshTelemCh:
-			if !a.uiActive() {
+			if !a.uiActive() && a.life.cfg.GatewaySSH == "" {
 				continue
 			}
 		}
@@ -425,8 +461,10 @@ func (a *Agent) refreshAsyncMetrics() {
 		defer recoverTask("async.host")
 		defer wg.Done()
 		ts = readTailscaleLive()
-		svcs = readHostServices()
-		sqm = readSQMConfig()
+		if a.life.cfg.GatewaySSH == "" {
+			svcs = readHostServices()
+			sqm = readSQMConfig()
+		}
 		if needSataCheck {
 			sataPower = readSataPowerState()
 		}
@@ -453,6 +491,10 @@ func (a *Agent) refreshAsyncMetrics() {
 	go func() {
 		defer recoverTask("async.ap")
 		defer wg.Done()
+		if a.life.cfg.GatewaySSH != "" {
+			a.refreshAC100()
+			return
+		}
 		apMap, apOk := fetchXiaomiAPTrafficd(a.life.ctx)
 		if a.life.ctx.Err() != nil {
 			return
@@ -475,6 +517,9 @@ func (a *Agent) refreshAsyncMetrics() {
 	go func() {
 		defer recoverTask("async.mihomo")
 		defer wg.Done()
+		if a.life.cfg.GatewaySSH != "" {
+			return
+		}
 		rprovs = (opsBridge{a}).fetchMihomoRuleProviders()
 		mihomoOK = true
 		(opsBridge{a}).refreshMihomoMeta(false)

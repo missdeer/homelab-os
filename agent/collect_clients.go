@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"net"
 	"os"
 	"sort"
@@ -45,15 +46,54 @@ func readStaticDHCPMACs() map[string]string {
 }
 
 func (a *Agent) readClients(connsByIP map[string]int) []ClientTelemetry {
-	staticMACs := readStaticDHCPMACs()
+	var staticMACs map[string]string
+	var leases []byte
+	remote := a.cache.gateway.Load()
+	if a.life.cfg.GatewaySSH != "" {
+		if remote == nil {
+			return nil
+		}
+		leases = []byte(remote.Leases)
+	} else {
+		staticMACs = readStaticDHCPMACs()
+		leases, _ = os.ReadFile("/tmp/dhcp.leases")
+	}
 	apSnapshot := snapshotAPClients(a)
 
-	byMAC, hasDhcpLease := readDHCPLeases(staticMACs, apSnapshot, connsByIP)
-	neighReachable, neighFailed := mergeIPv4Neighbors(byMAC, staticMACs, apSnapshot, connsByIP, a.siteConfig())
+	byMAC, hasDhcpLease := readDHCPLeases(leases, staticMACs, apSnapshot, connsByIP)
+	var neighReachable, neighFailed map[string]bool
+	if remote == nil {
+		neighReachable, neighFailed = mergeIPv4Neighbors(byMAC, staticMACs, apSnapshot, connsByIP, a.siteConfig())
+	} else {
+		neighReachable, neighFailed = parseIPv4Neighbors([]byte(remote.Neighbors), byMAC, staticMACs, apSnapshot, connsByIP, a.siteConfig())
+		for mac, c := range byMAC {
+			if !a.siteConfig().IsLANHostIP(net.ParseIP(c.IP)) {
+				delete(byMAC, mac)
+				continue
+			}
+			c.Interface, c.Band, c.UplinkNode = remote.LAN, "", ""
+			if b := remote.bindings[mac]; b.name != "" {
+				c.BindingName = b.name
+				c.FixedIP = b.ip == c.IP
+			}
+		}
+	}
 	bestByIP := selectBestClientsByIP(byMAC, apSnapshot, hasDhcpLease, neighReachable, neighFailed)
 
+	if remote != nil {
+		// Keep associated stations even when the gateway has no reliable address.
+		for mac, ap := range apSnapshot {
+			if c := byMAC[mac]; ap.Online && (c == nil || bestByIP[c.IP] != mac) {
+				byMAC[mac] = &ClientTelemetry{MAC: mac, BindingName: remote.bindings[mac].name, Interface: remote.LAN}
+			}
+		}
+	}
 	list, nextIPToName, nextIPToMac, nextMacToIPv4 := buildClientsAndIPv4Maps(a, byMAC, bestByIP, apSnapshot, neighReachable)
-	populateRouterLocalIPs(nextIPToName, a.siteConfig().RouterDisplayName())
+	if remote == nil {
+		populateRouterLocalIPs(nextIPToName, a.siteConfig().RouterDisplayName())
+	} else {
+		nextIPToName[remote.System.LanIP] = a.siteConfig().RouterDisplayName()
+	}
 	applyIPv6NeighborsAndSwap(a, byMAC, nextIPToName, nextIPToMac, nextMacToIPv4)
 
 	sort.Slice(list, func(i, j int) bool {
@@ -79,6 +119,7 @@ func snapshotAPClients(a *Agent) map[string]apClientInfo {
 }
 
 func readDHCPLeases(
+	b []byte,
 	staticMACs map[string]string,
 	apSnapshot map[string]apClientInfo,
 	connsByIP map[string]int,
@@ -87,10 +128,6 @@ func readDHCPLeases(
 	hasDhcpLease := make(map[string]bool)
 	nowUnix := time.Now().Unix()
 
-	b, err := os.ReadFile("/tmp/dhcp.leases")
-	if err != nil {
-		return byMAC, hasDhcpLease
-	}
 	for _, line := range strings.Split(string(b), "\n") {
 		f := strings.Fields(line)
 		if len(f) < 4 {
@@ -135,13 +172,14 @@ func mergeIPv4Neighbors(
 	connsByIP map[string]int,
 	site *config.SiteConfig,
 ) (map[string]bool, map[string]bool) {
+	out, _ := cmdOutputTimeout(3*time.Second, "ip", "-4", "neigh", "show", "dev", "br-lan")
+	return parseIPv4Neighbors(out, byMAC, staticMACs, apSnapshot, connsByIP, site)
+}
+
+func parseIPv4Neighbors(out []byte, byMAC map[string]*ClientTelemetry, staticMACs map[string]string, apSnapshot map[string]apClientInfo, connsByIP map[string]int, site *config.SiteConfig) (map[string]bool, map[string]bool) {
 	neighReachable := make(map[string]bool)
 	neighFailed := make(map[string]bool)
 	neighFailedIP := make(map[string]bool)
-	out, err := cmdOutputTimeout(3*time.Second, "ip", "-4", "neigh", "show", "dev", "br-lan")
-	if err != nil {
-		return neighReachable, neighFailed
-	}
 	leaseless := make(map[string]leaselessNeighbor)
 	for _, line := range strings.Split(string(out), "\n") {
 		f := strings.Fields(line)
@@ -304,13 +342,11 @@ func buildClientsAndIPv4Maps(
 	nextMacToIPv4 := make(map[string]string, len(byMAC))
 
 	for mac, c := range byMAC {
-		if bestByIP[c.IP] != mac {
+		if c.IP != "" && bestByIP[c.IP] != mac {
 			continue
 		}
 		c.Model = a.clients.clientModels[mac]
-		if alias, ok := a.clients.aliases[mac]; ok && alias != "" {
-			c.Alias = alias
-		}
+		c.Alias = cmp.Or(a.clients.aliases[mac], c.BindingName)
 		if ap, ok := apSnapshot[mac]; ok {
 			c.UplinkNode = ap.UplinkNode
 			c.Band = ap.Band
@@ -381,7 +417,11 @@ func applyIPv6NeighborsAndSwap(
 	byMAC map[string]*ClientTelemetry,
 	nextIPToName, nextIPToMac, nextMacToIPv4 map[string]string,
 ) {
-	n6Out, err := cmdOutputTimeout(3*time.Second, "ip", "-6", "neigh", "show", "dev", "br-lan")
+	var n6Out []byte
+	var err error
+	if a.life.cfg.GatewaySSH == "" {
+		n6Out, err = cmdOutputTimeout(3*time.Second, "ip", "-6", "neigh", "show", "dev", "br-lan")
+	}
 	a.clients.mu.Lock()
 	defer a.clients.mu.Unlock()
 

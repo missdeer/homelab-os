@@ -4,6 +4,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import { createLiveBaseSnapshot, mergeLiveTelemetry } from "../src/engine/liveAdapter.ts";
+import { classifyWifiRssi, wifiSignalColorVar, wifiSignalTextClass } from "../src/lib/signalTone.ts";
+
+test("Wi-Fi grades have distinct text and chart colours at their RSSI boundaries", () => {
+  const readings = [-55, -65, -72, -73, undefined];
+  assert.deepEqual(readings.map(classifyWifiRssi), ["excellent", "good", "fair", "poor", "unknown"]);
+  assert.equal(new Set(readings.map(wifiSignalTextClass)).size, readings.length);
+  assert.equal(new Set(readings.map(wifiSignalColorVar)).size, readings.length);
+});
 
 test("Hardware views use reported measurements, including a stopped fan, and clear missing samples", async (t) => {
   const vite = await createServer({

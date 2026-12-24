@@ -13,7 +13,7 @@ import type { NetworkSnapshot, SnapshotFreshness } from "../../types/network";
 import type { PingProbeItem } from "../../engine/policy6Api";
 import { IspCarrierLogo } from "../../components/IspCarrierLogo";
 import { N150Chassis } from "../../components/N150Chassis";
-import { CapsuleSeg, DualAreaChart, VendorLatencyGrid, fmtGb, fmtMbps, fmtUptimeZh } from "../../components/v5/UniFiPrimitives";
+import { CapsuleSeg, DualAreaChart, PortSocketSvg, VendorLatencyGrid, fmtGb, fmtMbps, fmtUptimeZh } from "../../components/v5/UniFiPrimitives";
 
 export interface OverviewChartSeries {
   down: number[];
@@ -258,7 +258,19 @@ export function OverviewWanSection({
           title={tr("查看硬件与物理网口")}
         >
           <div className="flex h-[122px] w-full items-center justify-center">
-            <N150Chassis size={212} leads ports={snap.ports} />
+            {snap.router.remoteGateway ? (
+              <div className="flex flex-col items-center gap-3">
+                <strong>{snap.router.model}</strong>
+                <div className="flex gap-4">
+                  {snap.ports.map((port) => (
+                    <span key={port.id} className="flex flex-col items-center gap-1 text-xs">
+                      <PortSocketSvg up={port.status !== "down"} speedMbps={port.speedMbps} selected={false} />
+                      {port.role}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : <N150Chassis size={212} leads ports={snap.ports} />}
           </div>
           <span className="u5-mono text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
             {tr("运行 {0}", fmtUptimeZh(snap.router.uptimeSec))}
@@ -270,7 +282,7 @@ export function OverviewWanSection({
             <span className="font-semibold text-[var(--u5-ink)]">{upPorts}/{snap.ports.length}</span>{" "}{tr("口")}
           </button>
           <button type="button" onClick={onOpenRadio} className="hover:text-[var(--u5-blue)]">
-            <span className="font-semibold text-[var(--u5-ink)]">{snap.apNodes.length}</span> AP
+            <span className="font-semibold text-[var(--u5-ink)]">{snap.router.remoteGateway && snap.router.acState !== "online" ? "—" : snap.apNodes.length}</span> AP
           </button>
           <button type="button" onClick={onOpenClients} className="hover:text-[var(--u5-blue)]">
             <span className="font-semibold text-[var(--u5-ink)]">{onlineCount}</span>{" "}{tr("终端")}
@@ -318,12 +330,12 @@ export function OverviewWanSection({
                 {typeof snap.router.cpuPowerW === "number" ? `${snap.router.cpuPowerW.toFixed(1)} W` : ""}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-3 py-[3px]">
+            {!snap.router.remoteGateway && <div className="flex items-center justify-between gap-3 py-[3px]">
               <span className="shrink-0 whitespace-nowrap text-[var(--u5-ink-2)]">{tr("代理内核")}</span>
               <button type="button" onClick={onOpenProxy} className="u5-mono whitespace-nowrap font-medium text-[var(--u5-blue)] hover:underline">
                 {tr("{0} {1} 连接", snap.mihomo.mode === "rule" ? tr("智能分流") : snap.mihomo.mode === "global" ? tr("全局代理") : tr("全部直连"), snap.mihomo.activeConnections)}
               </button>
-            </div>
+            </div>}
           </div>
         ) : (
           <div className="flex flex-col text-[length:var(--u5-fs-sm)]">
@@ -372,7 +384,7 @@ export function OverviewWanSection({
           <div className="flex items-center justify-between py-0.5">
             <span className="text-[var(--u5-ink-2)]">{tr("24 小时流量")}</span>
             <span className="u5-mono font-medium text-[var(--u5-ink)]">
-              {fmtGb(total24hGb)} <span className="text-[var(--u5-ink-3)]">{tr("({0}% 代理)", proxySharePct)}</span>
+              {fmtGb(total24hGb)} {!snap.router.remoteGateway && <span className="text-[var(--u5-ink-3)]">{tr("({0}% 代理)", proxySharePct)}</span>}
             </span>
           </div>
           <div className="flex items-center justify-between py-0.5">
@@ -382,12 +394,12 @@ export function OverviewWanSection({
               <span className="text-[var(--rate-down)]">↓ {fmtMbps(snap.router.wan1DownMbps)}</span>
             </span>
           </div>
-          <div className="flex items-center justify-between py-0.5">
+          {!snap.router.remoteGateway && <div className="flex items-center justify-between py-0.5">
             <span className="text-[var(--u5-ink-2)]">{tr("峰值带宽")}</span>
             <span className="u5-mono text-[var(--u5-ink-2)]">
-              {snap.router.ispPeakMbps > 0 ? `↓ ${Math.round(snap.router.ispPeakMbps)}M` : "-"}
+              {snap.router.ispPeakMbps && snap.router.ispPeakMbps > 0 ? `↓ ${Math.round(snap.router.ispPeakMbps)}M` : "-"}
             </span>
-          </div>
+          </div>}
         </div>
 
         <div className="flex flex-col gap-1.5 pt-0.5">
@@ -412,7 +424,7 @@ export function OverviewWanSection({
         />
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-[var(--u5-hairline)] pt-3.5">
+      {!snap.router.remoteGateway && <section className="flex flex-col gap-2 border-t border-[var(--u5-hairline)] pt-3.5">
         <div className="flex items-center justify-between">
           <span className="text-[length:var(--u5-fs-sm)] font-semibold text-[var(--u5-ink)]">{tr("智能分流托管")}</span>
           <button type="button" onClick={onOpenProxy} className="text-[length:var(--u5-fs-sm)] text-[var(--u5-blue)] hover:underline">
@@ -432,7 +444,7 @@ export function OverviewWanSection({
             </button>
           ))}
         </div>
-      </section>
+      </section>}
 
       <section className="flex flex-col gap-1.5 border-t border-[var(--u5-hairline)] pt-3.5">
         <div className="flex items-center justify-between">
@@ -457,8 +469,10 @@ export function OverviewWanSection({
           <div className="flex items-center justify-between gap-3 py-[2px]">
             <span className="shrink-0 whitespace-nowrap text-[var(--u5-ink-2)]">{tr("本地存储")}</span>
             <button type="button" onClick={onOpenDrive} className="u5-mono whitespace-nowrap font-medium text-[var(--u5-ink)] hover:text-[var(--u5-blue)]">
-              {nvmeDrive ? `NVMe ${typeof nvmeDrive.tempC === "number" && nvmeDrive.tempC > 0 ? `${Math.round(nvmeDrive.tempC)}°C` : "—"}` : "-"}
-              {sataDrive ? `  SATA ${sataDrive.state === "standby" ? tr("休眠") : typeof sataDrive.tempC === "number" && sataDrive.tempC > 0 ? `${Math.round(sataDrive.tempC)}°C` : "—"}` : ""}
+              {snap.router.remoteGateway ? fmtGb(nvmeDrive?.totalGb) : <>
+                {nvmeDrive ? `NVMe ${typeof nvmeDrive.tempC === "number" && nvmeDrive.tempC > 0 ? `${Math.round(nvmeDrive.tempC)}°C` : "—"}` : "-"}
+                {sataDrive ? `  SATA ${sataDrive.state === "standby" ? tr("休眠") : typeof sataDrive.tempC === "number" && sataDrive.tempC > 0 ? `${Math.round(sataDrive.tempC)}°C` : "—"}` : ""}
+              </>}
             </button>
           </div>
         </div>

@@ -52,7 +52,9 @@ func (h devicesRoutes) register(mux *http.ServeMux) {
 		writeJSON(w, map[string]any{"ok": true})
 	})
 
-	h.registerStaticDHCP(mux, safeops.Read)
+	if a.life.cfg.GatewaySSH == "" {
+		h.registerStaticDHCP(mux, safeops.Read)
+	}
 }
 func (h devicesRoutes) registerStaticDHCP(mux *http.ServeMux, readConfig func(string, int64) ([]byte, error)) {
 	a := h.a

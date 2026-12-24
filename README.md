@@ -4,6 +4,8 @@
 
 中文 | [English](README.en.md)
 
+使用 Debian 软路由时，可以把控制台放在另一台 Linux 主机上，沿用已有的 SSH 登录做[只读网关监测](docs/DEBIAN.md)。
+
 **[在线演示](https://homelab-os.yizhe.me)**：数据全是虚构的，可以随便点，刷新就还原。
 
 ![电脑和手机上的概览页，图中均为虚构数据](docs/images/overview-zh.png)

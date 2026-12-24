@@ -25,7 +25,7 @@ export function ClientPathStrip({ client, snap, compact }: ClientPathStripProps)
   const matchedAp = client.uplinkNodeId
     ? snap.apNodes.find((a) => a.id === client.uplinkNodeId)
     : undefined;
-  const apName = isWired
+  const apName = isWired || (!client.band && !matchedAp)
     ? ""
     : matchedAp?.name ||
       client.uplinkLabel ||
@@ -79,7 +79,7 @@ export function ClientPathStrip({ client, snap, compact }: ClientPathStripProps)
       icon: (size) => <HardwareGlyph kind={client.kind} size={size} />,
       title: client.alias || client.name,
       sub: [client.ip || "-", client.mac ?? ""],
-      airNext: !isWired,
+      airNext: !!apName,
       linkNext: hop1Link,
       tone: client.online ? "ok" : "muted",
       linkTone: client.online ? "ok" : "muted",

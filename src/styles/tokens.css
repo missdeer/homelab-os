@@ -137,6 +137,13 @@
   --u5-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
+/* Keep small Wi-Fi readings legible on both plain and tinted surfaces. */
+:root, .light, .dark {
+  --wifi-excellent: color-mix(in srgb, var(--u5-ok) 70%, var(--u5-ink));
+  --wifi-good: color-mix(in srgb, var(--u5-blue) 80%, var(--u5-ink));
+  --wifi-fair: color-mix(in srgb, var(--u5-warn) 70%, var(--u5-ink));
+}
+
 @media (width >= 48rem) {
   :root {
     --u5-r-panel: var(--u5-r-md);

@@ -164,7 +164,7 @@ export function HardwareRadioV5({
               compact={compact}
               onSelectPort={setSelectedPortId}
             />
-            <HardwareThermalSection snap={snap} fan={fan} nvmeDrive={nvmeDrive} compact={compact} />
+            {!snap.router.remoteGateway && <HardwareThermalSection snap={snap} fan={fan} nvmeDrive={nvmeDrive} compact={compact} />}
           </div>
         </div>
 

@@ -39,7 +39,9 @@ type streamsRoutes struct{ a *Agent }
 
 func (h streamsRoutes) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/speedtest/stream", h.handleSpeedtestStream)
-	mux.HandleFunc("/api/v1/proxy-speedtest/stream", h.handleProxySpeedtestStream)
+	if h.a.life.cfg.GatewaySSH == "" {
+		mux.HandleFunc("/api/v1/proxy-speedtest/stream", h.handleProxySpeedtestStream)
+	}
 }
 
 func setSSEHeaders(w http.ResponseWriter) {

@@ -4,14 +4,14 @@ import type { FloorplanPresenceSensor } from "../../../engine/liveAdapter";
 import type { CalibratedSignalSample } from "../../../engine/rfCalibration";
 import { StatusPulseDot } from "../../../components/ui/Primitives";
 import { HardwareGlyph } from "../../../components/HardwareGlyph";
-import { wifiSignalTextClass } from "../../../lib/signalTone";
+import { WIFI_TONES, wifiSignalTextClass } from "../../../lib/signalTone";
 import { fmtPresenceAge, formatCompactApLabel, resolveApLabelById, rssiGrade, type RoomDef } from "./floorplanCalc";
 
 const SIGNAL_STOPS = [
-  { label: tr("极佳"), range: "≥-55" },
-  { label: tr("良好"), range: "-65" },
-  { label: tr("偏弱"), range: "-72" },
-  { label: tr("临界"), range: "<-72" },
+  { label: tr("极佳"), range: "≥-55", tone: WIFI_TONES.excellent },
+  { label: tr("良好"), range: "-65", tone: WIFI_TONES.good },
+  { label: tr("偏弱"), range: "-72", tone: WIFI_TONES.fair },
+  { label: tr("临界"), range: "<-72", tone: WIFI_TONES.poor },
 ] as const;
 
 export function FloorplanLegend() {
@@ -35,12 +35,12 @@ export function FloorplanLegend() {
         <span
           aria-hidden="true"
           className="h-2 w-20 shrink-0 rounded-full sm:w-28"
-          style={{ background: "linear-gradient(90deg, var(--u5-ok) 0%, var(--u5-warn) 58%, var(--u5-bad) 100%)" }}
+          style={{ background: `linear-gradient(90deg, ${SIGNAL_STOPS.map(s => s.tone.color).join(", ")})` }}
         />
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 whitespace-nowrap">
           {SIGNAL_STOPS.map((stop) => (
             <span key={stop.label} className="inline-flex items-baseline gap-1">
-              <span className="font-medium text-[var(--u5-ink-2)]">{stop.label}</span>
+              <span className={`font-medium ${stop.tone.text}`}>{stop.label}</span>
               <span className="u5-mono text-[var(--u5-ink-3)]">{stop.range}</span>
             </span>
           ))}

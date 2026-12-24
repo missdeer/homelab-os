@@ -3,7 +3,8 @@ import { IconChevronRight as ChevronRight } from "../../components/v5/KubaiIcons
 import type { ClientDevice, NetworkSnapshot } from "../../types/network";
 import { HardwareGlyph } from "../../components/HardwareGlyph";
 import { CapsuleSeg, WifiSignalRuler, fmtCompactRate } from "../../components/v5/UniFiPrimitives";
-import { wifiSignalTextClass } from "../../lib/signalTone";
+import { WIFI_TONES, wifiSignalTextClass } from "../../lib/signalTone";
+import { ControllerAPs } from "../hardware/ControllerAPs";
 
 export interface SignalDot {
   id: string;
@@ -23,7 +24,8 @@ export interface OverviewClientsSectionProps {
   onWifiBandChange: (band: "2.4G" | "5G") => void;
   signalDots: SignalDot[];
   measuredWifiCount: number;
-  strongWifiCount: number;
+  excellentWifiCount: number;
+  goodWifiCount: number;
   mediumWifiCount: number;
   criticalWifiCount: number;
   weakWifiCount: number;
@@ -195,7 +197,8 @@ export function OverviewClientsSection({
   onWifiBandChange,
   signalDots,
   measuredWifiCount,
-  strongWifiCount,
+  excellentWifiCount,
+  goodWifiCount,
   mediumWifiCount,
   criticalWifiCount,
   weakWifiCount,
@@ -210,13 +213,21 @@ export function OverviewClientsSection({
   onOpenPolicy,
   onOpenEvents,
 }: OverviewClientsSectionProps) {
+  if (snap.router.remoteGateway) {
+    return <>
+      {snap.router.acState && <ControllerAPs snap={snap} onOpen={onOpenRadio} />}
+      <MobileActiveClientsSection activeTiles={onlineClients} onlineCount={onlineClients.length}
+        clientVolume={clientVolume} volumeText={volumeText} onOpenClients={onOpenClients} onOpenClientDetail={onOpenClientDetail} />
+    </>;
+  }
   const primaryAp = snap.apNodes.find((a) => !/无线|wireless|mesh/i.test(a.backhaul)) ?? snap.apNodes[0];
   const meshAps = snap.apNodes.filter((a) => a.id !== primaryAp?.id);
   const wifiSegments = [
-    { key: "ok", count: strongWifiCount, cls: "bg-[var(--u5-ok)]" },
-    { key: "warn", count: mediumWifiCount, cls: "bg-[var(--u5-warn)]" },
-    { key: "bad", count: criticalWifiCount, cls: "bg-[var(--u5-bad)]" },
-  ].filter((seg) => seg.count > 0);
+    { label: tr("极佳"), count: excellentWifiCount, tone: WIFI_TONES.excellent },
+    { label: tr("良好"), count: goodWifiCount, tone: WIFI_TONES.good },
+    { label: tr("偏弱"), count: mediumWifiCount, tone: WIFI_TONES.fair },
+    { label: tr("临界"), count: criticalWifiCount, tone: WIFI_TONES.poor },
+  ];
   const bandStatusCls =
     criticalWifiCount > 0
       ? "text-[var(--u5-bad)]"
@@ -319,16 +330,16 @@ export function OverviewClientsSection({
 
             <div className="flex flex-col gap-1.5 pt-0.5">
               <div className="u5-mono flex items-center justify-between text-[length:var(--u5-fs-xs)] text-[var(--u5-ink-3)]">
-                <span>{tr("良好")}{" "}<strong className="font-semibold text-[var(--u5-ok)]">{strongWifiCount}</strong></span>
-                <span>{tr("偏弱")}{" "}<strong className="font-semibold text-[var(--u5-warn)]">{mediumWifiCount}</strong></span>
-                <span>{tr("临界")}{" "}<strong className="font-semibold text-[var(--u5-bad)]">{criticalWifiCount}</strong></span>
+                {wifiSegments.map(({label, count, tone}) => (
+                  <span key={label} className={tone.text}>{label} <strong className="font-semibold">{measuredWifiCount ? count : "—"}</strong></span>
+                ))}
               </div>
-              {wifiSegments.length > 0 ? (
+              {measuredWifiCount > 0 ? (
                 <div className="flex h-3 w-full gap-1">
-                  {wifiSegments.map((seg) => (
+                  {wifiSegments.filter(seg => seg.count > 0).map((seg) => (
                     <div
-                      key={seg.key}
-                      className={`h-full rounded-[var(--u5-r-xs)] ${seg.cls}`}
+                      key={seg.label}
+                      className={`h-full rounded-[var(--u5-r-xs)] ${seg.tone.dot}`}
                       style={{ flexGrow: seg.count }}
                     />
                   ))}
@@ -551,7 +562,7 @@ export function MobileActiveClientsSection({
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[length:var(--u5-fs-md)] font-medium text-[var(--u5-ink)]">{c.alias || c.name}</div>
                 <div className="u5-mono truncate text-[length:var(--u5-fs-sm)] text-[var(--u5-ink-3)]">
-                  {c.band === "wired" ? tr("有线") : c.band === "5g" ? "5 GHz" : "2.4 GHz"}
+                  {c.band === "wired" ? tr("有线") : c.band === "5g" ? "5 GHz" : c.band === "2.4g" ? "2.4 GHz" : ""}
                   {c.ip ? `  ${c.ip}` : ""}
                 </div>
               </div>

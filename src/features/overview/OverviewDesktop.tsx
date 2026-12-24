@@ -30,7 +30,8 @@ export interface OverviewDesktopProps {
   sataDrive: NetworkSnapshot["storage"][number] | undefined;
   usLatency: number | undefined;
   measuredWifiCount: number;
-  strongWifiCount: number;
+  excellentWifiCount: number;
+  goodWifiCount: number;
   mediumWifiCount: number;
   criticalWifiCount: number;
   weakWifiCount: number;
@@ -73,7 +74,8 @@ export function OverviewDesktop({
   sataDrive,
   usLatency,
   measuredWifiCount,
-  strongWifiCount,
+  excellentWifiCount,
+  goodWifiCount,
   mediumWifiCount,
   criticalWifiCount,
   weakWifiCount,
@@ -131,7 +133,8 @@ export function OverviewDesktop({
           onWifiBandChange={onWifiBandChange}
           signalDots={signalDots}
           measuredWifiCount={measuredWifiCount}
-          strongWifiCount={strongWifiCount}
+          excellentWifiCount={excellentWifiCount}
+          goodWifiCount={goodWifiCount}
           mediumWifiCount={mediumWifiCount}
           criticalWifiCount={criticalWifiCount}
           weakWifiCount={weakWifiCount}

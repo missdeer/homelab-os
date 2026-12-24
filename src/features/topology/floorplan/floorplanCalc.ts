@@ -1,7 +1,7 @@
 import { tr } from "../../../i18n/index.ts";
 import type { ApRadioNode, ClientDevice } from "../../../types/network";
 import type { ApCoordsMap, ApPinCoord, CalibratedBandField, WallKind, WallSeg } from "../../../engine/rfCalibration";
-import { classifyWifiRssi, wifiSignalLabel, wifiSignalTextClass } from "../../../lib/signalTone.ts";
+import { classifyWifiRssi, WIFI_TONES, wifiSignalLabel } from "../../../lib/signalTone.ts";
 
 export const PAD_X = 22;
 export const PAD_Y = 22;
@@ -360,12 +360,14 @@ export function resolveApLabelById(apId: string, apNodes?: ApRadioNode[]): strin
 export function rssiToRgba(rssi: number): [number, number, number, number] {
   const stops: Array<[number, [number, number, number, number]]> = [
     [-35, [16, 185, 129, 148]],
-    [-48, [34, 197, 94, 140]],
-    [-58, [132, 204, 22, 134]],
-    [-66, [250, 204, 21, 136]],
-    [-73, [249, 115, 22, 144]],
+    [-55, [34, 197, 94, 140]],
+    [-56, [59, 139, 255, 138]],
+    [-65, [0, 111, 255, 134]],
+    [-66, [245, 158, 11, 136]],
+    [-72, [249, 115, 22, 144]],
+    [-73, [244, 63, 94, 146]],
     [-80, [239, 68, 68, 148]],
-    [-88, [99, 102, 241, 132]],
+    [-88, [185, 28, 28, 132]],
   ];
   if (rssi >= stops[0][0]) return stops[0][1];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -385,16 +387,8 @@ export function rssiToRgba(rssi: number): [number, number, number, number] {
 }
 
 export function rssiGrade(dbm: number): { label: string; cls: string; dotBg: string } {
-  const tier = classifyWifiRssi(dbm);
-  const dotBg =
-    tier === "excellent" || tier === "good"
-      ? "bg-[var(--u5-ok)]"
-      : tier === "fair"
-        ? "bg-[var(--u5-warn)]"
-        : tier === "poor"
-          ? "bg-[var(--u5-bad)]"
-          : "bg-[var(--u5-ink-3)]";
-  return { label: wifiSignalLabel(dbm), cls: wifiSignalTextClass(dbm), dotBg };
+  const tone = WIFI_TONES[classifyWifiRssi(dbm)];
+  return { label: wifiSignalLabel(dbm), cls: tone.text, dotBg: tone.dot };
 }
 
 export function fmtPresenceAge(changedAtSec: number, nowSec: number): string {

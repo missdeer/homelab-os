@@ -24,6 +24,7 @@ import {
 } from "../../components/v5/UniFiPrimitives";
 import { FreshnessBadge, IspHealthBar, type OverviewChartSeries } from "./OverviewWanSection";
 import { MobileActiveClientsSection, type SignalDot } from "./OverviewClientsSection";
+import { ControllerAPs } from "../hardware/ControllerAPs";
 
 export interface OverviewMobileProps {
   snap: NetworkSnapshot;
@@ -154,7 +155,7 @@ export function OverviewMobile({
           </button>
           <button type="button" onClick={onOpenRadio} className="inline-flex items-center gap-1 active:opacity-70" aria-label={tr("无线 AP")}>
             <Wifi size={14} className="text-[var(--u5-ink-3)]" />
-            <span>{snap.apNodes.length}</span>
+            <span>{snap.router.remoteGateway && snap.router.acState !== "online" ? "—" : snap.apNodes.length}</span>
           </button>
           <button type="button" onClick={onOpenClients} className="inline-flex items-center gap-1 active:opacity-70" aria-label={tr("在线终端")}>
             <Laptop size={14} className="text-[var(--u5-ink-3)]" />
@@ -225,7 +226,8 @@ export function OverviewMobile({
         </button>
       </section>
 
-      <section className="u5-m-card flex flex-col gap-3 p-4">
+      {snap.router.acState && <ControllerAPs snap={snap} onOpen={onOpenRadio} />}
+      {!snap.router.remoteGateway && <section className="u5-m-card flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
             <span className="text-[length:var(--u5-fs-lg)] font-semibold text-[var(--u5-ink)]">{tr("无线覆盖")}</span>
@@ -239,7 +241,7 @@ export function OverviewMobile({
         </div>
 
         <WifiSignalRuler dots={signalDots} compact />
-      </section>
+      </section>}
 
       <section className="grid grid-cols-3 gap-2.5">
         {shortcuts.map((item) => {
@@ -259,7 +261,7 @@ export function OverviewMobile({
       </section>
 
       <MobileActiveClientsSection
-        activeTiles={activeTiles}
+        activeTiles={snap.router.remoteGateway ? snap.clients.filter((c) => c.online) : activeTiles}
         onlineCount={onlineCount}
         clientVolume={clientVolume}
         volumeText={volumeText}
@@ -268,13 +270,13 @@ export function OverviewMobile({
       />
 
       <section className="u5-m-card divide-y divide-[var(--u5-hairline)] text-[length:var(--u5-fs-base)]">
-        <button type="button" onClick={onOpenProxy} className="flex min-h-[48px] w-full items-center justify-between px-4 py-2.5 text-left active:bg-[var(--u5-hover)]">
+        {!snap.router.remoteGateway && <button type="button" onClick={onOpenProxy} className="flex min-h-[48px] w-full items-center justify-between px-4 py-2.5 text-left active:bg-[var(--u5-hover)]">
           <span className="text-[var(--u5-ink)]">{tr("代理分流")}</span>
           <span className="u5-mono inline-flex items-center gap-1.5 text-[length:var(--u5-fs-base)] text-[var(--u5-ink-2)]">
             <span>{snap.mihomo.mode === "rule" ? tr("规则") : snap.mihomo.mode === "global" ? tr("全局") : tr("直连")} {proxySharePct}%</span>
             <ChevronRight size={14} className="text-[var(--u5-ink-3)]" />
           </span>
-        </button>
+        </button>}
         <div className="flex min-h-[48px] items-center justify-between px-4 py-2.5">
           <span className="text-[var(--u5-ink)]">Tailscale</span>
           <span className={`u5-mono text-[length:var(--u5-fs-base)] ${snap.tailscale.online ? "text-[var(--u5-ok)]" : "text-[var(--u5-ink-3)]"}`}>

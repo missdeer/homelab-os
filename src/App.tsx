@@ -35,7 +35,7 @@ import { useTheme } from "./hooks/useTheme";
 import { useRouter, type AppRoute } from "./hooks/useRouter";
 import type { DriveSection } from "./features/drive/DriveView";
 import type { SettingKey } from "./features/settings/SettingsNavConfig";
-import { telemetryStore, useTelemetryControl } from "./store/telemetryStore";
+import { telemetryStore, useTelemetryControl, useTelemetrySlice } from "./store/telemetryStore";
 import type { ThemePreference } from "./utils/theme";
 
 // Route-level code splitting for every heavy console module
@@ -162,6 +162,15 @@ const ActiveModuleView = memo(function ActiveModuleView({
   onDockerAction,
 }: ActiveModuleViewProps) {
   const activeModule = route.module;
+  const remote = useTelemetrySlice((s) => s.snap.router.remoteGateway);
+  if (remote && (activeModule === "policy" || activeModule === "proxy" || (activeModule === "speed" && speedMode === "proxy"))) {
+    return (
+      <div role="status" className="flex flex-col items-center gap-4 p-5 text-sm text-[var(--u5-ink-2)]">
+        {speedModes}
+        {activeModule === "policy" ? tr("远程网关仅支持只读监测") : tr("未连接 Mihomo")}
+      </div>
+    );
+  }
 
   switch (activeModule) {
     case "overview":
@@ -311,6 +320,8 @@ export function App() {
   const { authState, unlock, retry } = useAuth(true);
   const { route, routeKey, navigate, selectModule, selectTab, openClient, closeClient, closeSettingsSection, openDevicePolicy, openTimeline } = useRouter();
   const { liveReady, liveOffline, live, pausedForSpeed, freshness } = useTelemetryControl();
+  const remote = useTelemetrySlice((s) => s.snap.router.remoteGateway);
+  const disconnected = useTelemetrySlice((s) => s.snap.router.remoteGateway && !s.snap.ports.length);
   const [flowInitialQuery, setFlowInitialQuery] = useState("");
 
   const activeModule = route.module;
@@ -438,7 +449,9 @@ export function App() {
         dark={dark}
         onToggleTheme={toggleTheme}
         onSearchGo={goToSearchTarget}
-        statusBar={<ControlStatusBar onOpenDevice={handleOpenDeviceByMac} />}
+        statusBar={liveReady && (remote ? (
+          disconnected && <div role="status" className="p-2 text-center text-sm text-[var(--u5-warn)]">{tr("无法连接主路由，正在重试…")}</div>
+        ) : <ControlStatusBar onOpenDevice={handleOpenDeviceByMac} />)}
       >
         {!liveReady ? (
           <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 p-8 text-[length:var(--u5-fs-base)] text-[var(--u5-ink-3)]">

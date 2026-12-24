@@ -20,6 +20,7 @@ import {
   type SettingKey,
 } from "../../features/settings/SettingsNavConfig";
 import { SettingsMobileIndex } from "../../features/settings/SettingsMobileIndex";
+import { LanguageSetting } from "../../features/settings/LanguageSetting";
 import { SettingsSectionBody } from "../../features/settings/SettingsSectionBody";
 
 const BASE_SNAP: NetworkSnapshot = createLiveBaseSnapshot();
@@ -81,6 +82,16 @@ export function SettingsV5({ section, onSelectSection, onCloseSection, snap: sna
     if (!q) return SETTINGS_NAV;
     return SETTINGS_NAV.filter((item) => item.label.toLowerCase().includes(q) || item.id.includes(q));
   }, [query]);
+
+  if (snap.router.remoteGateway) {
+    return (
+      <section className="u5-m-card mx-auto my-4 flex w-full max-w-xl flex-col gap-4 p-4">
+        <span className="u5-sec-title">{snap.router.model} / {snap.router.osVersion}</span>
+        <span className="text-sm text-[var(--u5-ink-2)]">{tr("远程网关仅支持只读监测")}</span>
+        <LanguageSetting compact={compact} />
+      </section>
+    );
+  }
 
   const handleWanReconnect = async () => {
     if (armedKey !== "wan") {

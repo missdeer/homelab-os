@@ -7,6 +7,7 @@ import (
 	"homelab-agent/internal/config"
 	"homelab-agent/internal/safeops"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,6 +16,50 @@ import (
 	"testing"
 	"time"
 )
+
+func TestHTTPSProxyClients(t *testing.T) {
+	site := installTestSite(t)
+	site.HTTPSProxyClients = map[string][]string{
+		"console.example":  {"fd00:1::7", "203.0.113.7"},
+		"unlisted.example": {"fd00:1::7"},
+	}
+	mw := securityMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Forwarded-Proto") != "https" {
+			t.Error("session cookies require HTTPS")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	for _, tc := range []struct {
+		host, peer, forwarded, proto, origin string
+		want                                 int
+	}{
+		{"console.example", "127.0.0.1", "fd00:1::7", "", "https://console.example", 204},
+		{"console.example", "127.0.0.1", "192.0.2.3", "https", "https://console.example", 204},
+		{"console.example", "127.0.0.1", "fd00:1::7, fd00:1::8", "", "https://console.example", 403},
+		{"console.example", "127.0.0.1", "203.0.113.7", "", "https://console.example", 403},
+		{"console.example", "127.0.0.1", "", "", "https://console.example", 403},
+		{"console.example", "fd00:1::7", "192.0.2.3", "https", "https://console.example", 403},
+		{"homelab.example", "127.0.0.1", "fd00:1::7", "https", "https://homelab.example", 403},
+		{"unlisted.example", "127.0.0.1", "fd00:1::7", "", "https://unlisted.example", 403},
+		{"console.example", "127.0.0.1", "fd00:1::7", "http", "https://console.example", 403},
+		{"console.example", "127.0.0.1", "fd00:1::7", "", "http://console.example", 403},
+		{"console.example", "127.0.0.1", "fd00:1::7", "", "https://other.example", 403},
+	} {
+		r := httptest.NewRequest("POST", "/api/v1/auth/login", nil)
+		r.Host, r.RemoteAddr = tc.host, net.JoinHostPort(tc.peer, "1234")
+		r.Header.Set("Origin", tc.origin)
+		r.Header.Set("X-Forwarded-For", tc.forwarded)
+		r.Header.Set("X-Forwarded-Proto", tc.proto)
+		w := httptest.NewRecorder()
+		mw.ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Errorf("%+v: got %d %s", tc, w.Code, w.Body.String())
+		}
+	}
+	if isLANClientIP("fd00:1::7", site) {
+		t.Error("console client became a LAN device")
+	}
+}
 
 func TestSpeedHostLockoutAndRateLimit(t *testing.T) {
 	installTestSite(t)

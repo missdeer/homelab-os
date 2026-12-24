@@ -8,6 +8,9 @@ export const EN: Record<string, string> = {
   // features/settings/LanguageSetting.tsx
   "语言": "Language",
   // App.tsx
+  "远程网关仅支持只读监测": "Remote gateway monitoring is read-only",
+  "未连接 Mihomo": "Mihomo is not connected",
+  "未配置数据卷": "No data volumes configured",
   "网络概览": "Overview",
   "拓扑图": "Topology",
   "户型图": "Floor plan",
@@ -381,6 +384,10 @@ export const EN: Record<string, string> = {
   "有线": "Wired",
   "主路由": "Main router",
   "无线 AP": "Wireless AP",
+  "无线控制器已有管理会话，等待重试": "Wireless controller in use. Retrying shortly.",
+  "无线控制器登录失败，请检查账号和密码": "Wireless controller login failed. Check the username and password.",
+  "无线控制器配置无效": "Invalid wireless controller settings",
+  "无线控制器暂时不可用": "Wireless controller temporarily unavailable",
   "复制 {0}": "Copy {0}",
   "关闭{0}": "Close {0}",
   // components/control/ConnectivityDiagnoser.tsx
@@ -661,6 +668,7 @@ export const EN: Record<string, string> = {
   "有线直连 (ETH)": "Wired (ETH)",
   "{0} 台直连网关": "{0} wired to gateway",
   "其他无线终端": "Other wireless clients",
+  "其他终端": "Other clients",
   "↑ 上行": "↑ Upload",
   "↓ 下行": "↓ Download",
   "收起明细": "Hide details",
@@ -2399,7 +2407,6 @@ export const EN: Record<string, string> = {
   "影音与音箱": "Media & audio",
   "智能家居 IoT": "Smart home",
   "有线 ETH": "Wired ETH",
-  "无线接入": "Wireless",
   "VPN 隧道": "VPN tunnel",
   // hooks/useAuth.ts
   "认证状态": "Auth status",

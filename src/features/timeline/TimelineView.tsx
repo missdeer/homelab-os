@@ -589,7 +589,7 @@ export function TimelineView({ mac, onSelectMac, onSelectClient, onBack }: {
     return (
       <div className="u5-page">
         <MobileGlassHeader onBack={onBack} backLabel={tr("返回控制台")} title={tr("时光机")} />
-        <div role="group" aria-label={tr("事件类型")} className="-mx-4 flex shrink-0 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+        <div role="group" aria-label={tr("事件类型")} className="flex shrink-0 flex-wrap gap-1.5">
           {FILTERS.map((f) => (
             <button
               key={f.id}

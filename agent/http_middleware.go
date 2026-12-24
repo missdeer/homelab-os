@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -187,9 +188,29 @@ func securityMiddleware(next http.Handler) http.Handler {
 	speedLimiter := newSpeedHostLimiter()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		site := activeSite()
-		// 1. Strict private LAN / Tailscale / Loopback source IP enforcement
-		ip, _ := clientIPHop(r)
-		if !isPrivateClientIPForSite(ip, site) {
+		ip, direct := clientIPHop(r)
+		host := strings.ToLower(r.Host)
+		if h, _, e := net.SplitHostPort(host); e == nil {
+			host = h
+		}
+		// A local TLS terminator must append its actual peer to X-Forwarded-For.
+		// Extra VPN addresses grant access only to this host, never LAN membership.
+		allowed := isPrivateClientIPForSite(ip, site)
+		if clients, ok := site.HTTPSProxyClients[host]; ok && !site.IsCorrupt() {
+			_, peer := httpx.DirectPeerIP(r)
+			if !peer.IsLoopback() || direct {
+				writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "local proxy required")
+				return
+			}
+			if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" && !strings.EqualFold(proto, "https") {
+				writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "HTTPS required")
+				return
+			}
+			// Pin the public scheme for exact Origin checks and Secure cookies.
+			r.Header.Set("X-Forwarded-Proto", "https")
+			allowed = allowed || net.ParseIP(ip).IsPrivate() && slices.Contains(clients, ip)
+		}
+		if !allowed {
 			writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "access restricted to home LAN and Tailscale")
 			return
 		}
@@ -209,10 +230,6 @@ func securityMiddleware(next http.Handler) http.Handler {
 		}
 
 		// 2. Scope speedtest hosts strictly to LAN speedtest + read-only history (zero admin, write-history, or proxy-mutating surface)
-		host := strings.ToLower(r.Host)
-		if h, _, e := net.SplitHostPort(host); e == nil {
-			host = h
-		}
 		if !site.IsAllowedHost(host) {
 			writeAPIError(w, http.StatusForbidden, httpx.CodeForbidden, "unrecognized console host")
 			return

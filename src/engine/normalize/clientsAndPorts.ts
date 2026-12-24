@@ -211,6 +211,8 @@ export function normalizeClients(
 ): ClientDevice[] {
   const previousByMac = new Map(base.clients.map((client) => [client.mac, client]));
   const rawApNodes = Array.isArray(live.apNodes) ? live.apNodes : [];
+  const controllerAPs = new Map(rawApNodes.filter(n => live.system?.acState === "online" && cleanStr(n?.mac))
+    .map(n => [cleanStr(n.mac).toUpperCase(), n]));
   const apNameById = new Map(
     rawApNodes
       .filter((n) => n && typeof n === "object" && typeof n.id === "string" && n.id.trim())
@@ -229,7 +231,8 @@ export function normalizeClients(
     const ip = cleanStr(c.ip);
     const hostname = typeof c.hostname === "string" ? c.hostname : "";
     const alias = typeof c.alias === "string" && c.alias ? c.alias : undefined;
-    const model = typeof c.model === "string" ? c.model.trim() : "";
+    const ap = controllerAPs.get(mac);
+    const model = cleanStr(c.model) || cleanStr(ap?.model);
     const rawDisplay = alias || hostname || ip;
     let inferred = inferDeviceProfile(model || rawDisplay, model ? "" : hostname, mac, ip);
     if (model && ["pc-tower", "iot", "appliance"].includes(inferred.kind)) {
@@ -237,7 +240,7 @@ export function normalizeClients(
       if (fallback.kind !== "pc-tower") inferred = fallback;
     }
     const displayName =
-      alias || (hostname && hostname !== ip ? hostname : inferred.smartName || ip || model || mac);
+      alias || cleanStr(ap?.name) || (hostname && hostname !== ip ? hostname : inferred.smartName || ip || model || mac);
 
     const band: AccessBand | undefined =
       c.band === "wired" || c.band === "5g" || c.band === "2.4g" || c.band === "iot" || c.band === "vpn"
@@ -263,7 +266,7 @@ export function normalizeClients(
     const signalDbm = typeof c.signalDbm === "number" && Number.isFinite(c.signalDbm) && c.signalDbm < 0 ? c.signalDbm : undefined;
     const realSnr = typeof c.snr === "number" && Number.isFinite(c.snr) && c.snr > 0 ? c.snr : undefined;
     const previous = previousByMac.get(mac);
-    const online = Boolean(c.online);
+    const online = Boolean(c.online || ap?.online);
     const experiencePct = !online
       ? undefined
       : realSnr !== undefined
@@ -284,11 +287,11 @@ export function normalizeClients(
         : uplinkNodeId
           ? apNameById.get(uplinkNodeId) ?? uplinkNodeId
           : undefined;
-    const rxMbps = finiteNum(c.rxMbps);
-    const txMbps = finiteNum(c.txMbps);
+    const rxMbps = live.system?.remoteGateway ? undefined : finiteNum(c.rxMbps);
+    const txMbps = live.system?.remoteGateway ? undefined : finiteNum(c.txMbps);
     const uptimeSec = finiteNum(c.uptimeSec);
     // Totals come from the AP. The gateway sends 0 for a wired device: not measured, not zero.
-    const apTotals = c.band !== "wired" || Boolean(c.totalRxGb || c.totalTxGb);
+    const apTotals = !live.system?.remoteGateway && (c.band !== "wired" || Boolean(c.totalRxGb || c.totalTxGb));
 
     nextClients.push({
       id: mac.toLowerCase().replace(/:/g, "-"),
@@ -306,8 +309,8 @@ export function normalizeClients(
       experiencePct,
       dnsLatencyMs: undefined,
       signalDbm,
-      kind: inferred.kind,
-      connection,
+      kind: ap ? "router-ap" : inferred.kind,
+      connection: live.system?.remoteGateway ? undefined : connection,
       uplinkLabel: resolvedUplinkLabel,
       uplinkNodeId,
       linkSpeedMbps: linkSpeed !== undefined && linkSpeed > 0 ? linkSpeed : undefined,
@@ -361,12 +364,15 @@ export function normalizePorts(
     if (!idTrim) continue;
     const status = lp.status === "up-2.5g" || lp.status === "up-1g" || lp.status === "down" ? lp.status : "down";
     const peerName = status !== "down" ? inferPortPeer(idTrim) : undefined;
-    const meta = defaultPortMeta(idTrim, peerName, wanOnline);
+    const meta = live.system?.remoteGateway && lp.role ? {
+      role: lp.role, label: lp.role, connectedTo: peerName, vlanLabel: lp.role,
+      zone: lp.role === "LAN" ? "internal" as const : "external" as const,
+    } : defaultPortMeta(idTrim, peerName, wanOnline);
     const duplex = lp.duplex === "Full" || lp.duplex === "Half" ? lp.duplex : "--";
     const speedNum = finiteNum(lp.speedMbps);
     const crcNum = finiteNum(lp.crcErrors);
     out.push({
-      id: idTrim.toUpperCase(),
+      id: live.system?.remoteGateway ? idTrim : idTrim.toUpperCase(),
       ...meta,
       status,
       speedMbps: speedNum !== undefined ? speedNum : 0,

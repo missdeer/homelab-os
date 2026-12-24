@@ -163,7 +163,7 @@ export function formatClientLinkTag(c: ClientDevice): string {
   if (c.band === "2.4g") return "2.4G Wi-Fi";
   if (c.band === "5g") return "5G Wi-Fi";
   if (c.band === "vpn") return "VPN";
-  return c.uplinkLabel || tr("无线接入");
+  return c.uplinkLabel || tr("未知");
 }
 
 export function classifyLivingSsid(c: ClientDevice): { key: SsidBucketKey; label: string; badge: string; color: string } {
@@ -187,7 +187,7 @@ export function classifyLivingSsid(c: ClientDevice): { key: SsidBucketKey; label
   if (c.band === "vpn") {
     return { key: "vpn", label: tr("VPN 隧道"), badge: "VPN", color: "var(--u5-ink-2)" };
   }
-  return { key: "wireless", label: ssid || tr("无线接入"), badge: "Wi-Fi", color: "var(--u5-blue)" };
+  return { key: "wireless", label: ssid || tr("未知"), badge: ssid ? "Wi-Fi" : "—", color: "var(--u5-blue)" };
 }
 
 export function measuredRates(rows: Pick<ClientDevice, "rxMbps" | "txMbps">[]) {

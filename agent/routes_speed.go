@@ -20,7 +20,9 @@ func (h speedRoutes) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/lan-speed/down", h.handleLANSpeedDown)
 	mux.HandleFunc("/api/v1/lan-speed/up", h.handleLANSpeedUp)
 	mux.HandleFunc("/api/v1/speedtest", h.handleWANSpeedtest)
-	mux.HandleFunc("/api/v1/proxy-speedtest", h.handleProxySpeedtest)
+	if h.a.life.cfg.GatewaySSH == "" {
+		mux.HandleFunc("/api/v1/proxy-speedtest", h.handleProxySpeedtest)
+	}
 }
 
 func (h speedRoutes) handleLANSpeedPing(w http.ResponseWriter, r *http.Request) {
