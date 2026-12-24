@@ -235,6 +235,7 @@ export interface LiveTelemetryPayload {
     alias?: string;
     model?: string;
     fixedIp?: boolean;
+    cameraStream?: boolean;
     online: boolean;
     iface?: string;
     band?: string;

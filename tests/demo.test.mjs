@@ -20,7 +20,7 @@ test("every request the page can make is answered or refused on purpose", () => 
   const files = readdirSync("src", { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !f.startsWith("i18n"));
   const used = new Set(files.flatMap((f) => [...readFileSync(`src/${f}`, "utf8").matchAll(/["`]\/api\/v1\/([a-z0-9/_-]*[a-z0-9])/g)].map((m) => m[1])));
   const refused = new Set([
-    "auth/login", "bluetooth/alias", "control/upnp/revoke", "control/wol", "dhcp/static", "files/batch-rename", "files/delete", "files/mkdir", "files/move",
+    "auth/login", "bluetooth/alias", "cameras/stream", "control/upnp/revoke", "control/wol", "dhcp/static", "files/batch-rename", "files/delete", "files/mkdir", "files/move",
     "files/raw", "files/upload", "floorplan/surveys", "floorplan/surveys/capture", "floorplan/surveys/mark-moved", "nikki/action", "nikki/dns-rewrites",
     "notify/test", "service", "system/backup", "system/config-restore", "system/reboot", "system/sqm", "system/wan-reconnect",
   ]);

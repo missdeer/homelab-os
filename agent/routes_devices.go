@@ -54,6 +54,8 @@ func (h devicesRoutes) register(mux *http.ServeMux) {
 
 	if a.life.cfg.GatewaySSH == "" {
 		h.registerStaticDHCP(mux, safeops.Read)
+	} else {
+		h.registerCameraStream(mux)
 	}
 }
 func (h devicesRoutes) registerStaticDHCP(mux *http.ServeMux, readConfig func(string, int64) ([]byte, error)) {

@@ -1340,6 +1340,10 @@ export const EN: Record<string, string> = {
   "日志": "Logs",
   "时间范围": "Time range",
   // features/clients/ClientDetailView.tsx
+  "TP-LINK 安防摄像头": "TP-LINK security camera",
+  "实时画面": "Live video",
+  "摄像头不可用": "Camera unavailable",
+  "画面已中断": "Video interrupted",
   "近 {0} 应用流量": "App traffic, last {0}",
   "查看全部 →": "View all →",
   "设备管控": "Device controls",

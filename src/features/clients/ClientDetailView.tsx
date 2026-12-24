@@ -19,6 +19,7 @@ import { fmtBytes } from "../../lib/format";
 import { wifiSignalTextClass } from "../../lib/signalTone";
 import { ClientDetailMobileShell } from "./ClientDetailMobileShell";
 import { ClientDetailDesktopShell } from "./ClientDetailDesktopShell";
+import { CameraPanel } from "./CameraView";
 import { formatBandLabel, formatPolicyLabel } from "./useClientsHistory";
 import type { AuditWindow } from "./useClientLogs";
 
@@ -465,6 +466,7 @@ export function ClientDetailView({
       ) : (
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 lg:gap-4">
+            <CameraPanel key={client.mac} clients={[client]} />
             <ClientPathStrip client={client} snap={snap} compact={compact} />
 
             <section

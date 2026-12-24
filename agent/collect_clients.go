@@ -66,6 +66,7 @@ func (a *Agent) readClients(connsByIP map[string]int) []ClientTelemetry {
 		neighReachable, neighFailed = mergeIPv4Neighbors(byMAC, staticMACs, apSnapshot, connsByIP, a.siteConfig())
 	} else {
 		neighReachable, neighFailed = parseIPv4Neighbors([]byte(remote.Neighbors), byMAC, staticMACs, apSnapshot, connsByIP, a.siteConfig())
+		cameras := a.cameraSources()
 		for mac, c := range byMAC {
 			if !a.siteConfig().IsLANHostIP(net.ParseIP(c.IP)) {
 				delete(byMAC, mac)
@@ -75,6 +76,7 @@ func (a *Agent) readClients(connsByIP map[string]int) []ClientTelemetry {
 			if b := remote.bindings[mac]; b.name != "" {
 				c.BindingName = b.name
 				c.FixedIP = b.ip == c.IP
+				c.CameraStream = c.FixedIP && cameras[c.IP] != ""
 			}
 		}
 	}

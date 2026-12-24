@@ -96,6 +96,7 @@ export interface ClientDevice {
   mac: string;
   ip: string;
   fixedIp: boolean;
+  cameraStream?: boolean;
   localDns: string;
   zone: "internal" | "iot" | "vpn";
   band?: AccessBand;

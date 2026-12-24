@@ -12,6 +12,15 @@ const component = name => vite.ssrLoadModule("/src/components/" + name + ".tsx")
 const render = (type, props) => renderToStaticMarkup(createElement(type, props));
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
+test("TP-LINK cameras have camera icons and only configured streams are viewable", () => {
+  const clients = [
+    { mac: "02:00:00:00:00:21", alias: "TL-IPC40C-Focus 1.0" },
+    { mac: "02:00:00:00:00:22", alias: "Hall", cameraStream: true },
+  ];
+  const snap = mergeLiveTelemetry(createLiveBaseSnapshot(), { clients });
+  assert.deepEqual(snap.clients.map(c => [c.kind, c.cameraStream]), [["camera", false], ["camera", true]]);
+});
+
 test.before(async () => {
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true, value: { getItem: key => preferences.get(key) ?? null },

@@ -178,6 +178,7 @@ type ClientTelemetry struct {
 	Alias         string    `json:"alias,omitempty"`
 	Model         string    `json:"model,omitempty"`
 	FixedIP       bool      `json:"fixedIp"`
+	CameraStream  bool      `json:"cameraStream,omitempty"`
 	Online        bool      `json:"online"`
 	Interface     string    `json:"iface"`
 	Band          string    `json:"band"`

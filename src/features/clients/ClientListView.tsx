@@ -11,6 +11,7 @@ import { deviceControlState, type ControlStatus } from "../../components/control
 import { wifiSignalTextClass } from "../../lib/signalTone";
 import { CapsuleSeg, InlineSparkline, MobileGlassHeader, OutlineSeg, SignalBars, fmtCompactRate, fmtGb } from "../../components/v5/UniFiPrimitives";
 import type { ClientsSubTab } from "../../components/v5/ClientsV5";
+import { CameraPanel } from "./CameraView";
 
 interface ClientListViewProps {
   snap: NetworkSnapshot;
@@ -502,6 +503,7 @@ export function ClientListView({
         </div>
       </div>
 
+      <CameraPanel clients={snap.clients} />
       {!compact && (
         <div className="overflow-x-auto">
           <table className="u5-tbl w-full table-fixed">

@@ -86,6 +86,9 @@ export function inferDeviceProfile(
   }
 
   // Specific appliances before vendor and general text hints
+  if (/\btl-ipc\d/.test(s)) {
+    return { kind: "camera", zone: "iot", model: tr("TP-LINK 安防摄像头") };
+  }
   const appliance = (kind: DeviceKind, model: string) => ({ kind, zone: "iot" as const, model, smartName: model });
   if (/\bmidea[._-]dc(?=[._\s-]|$)/.test(s)) return appliance("dryer", tr("美的干衣机"));
   if (/\bmidea[._-]db(?=[._\s-]|$)/.test(s)) return appliance("washer", tr("美的滚筒洗衣机"));
@@ -239,6 +242,9 @@ export function normalizeClients(
       const fallback = inferDeviceProfile(rawDisplay, hostname, mac, ip);
       if (fallback.kind !== "pc-tower") inferred = fallback;
     }
+    if (c.cameraStream && inferred.kind !== "camera") {
+      inferred = { kind: "camera", zone: "iot", model: tr("智能摄像机") };
+    }
     const displayName =
       alias || cleanStr(ap?.name) || (hostname && hostname !== ip ? hostname : inferred.smartName || ip || model || mac);
 
@@ -302,6 +308,7 @@ export function normalizeClients(
       mac,
       ip,
       fixedIp: Boolean(c.fixedIp),
+      cameraStream: c.cameraStream === true,
       localDns: hostname && hostname !== ip ? `${hostname.toLowerCase()}.lan` : "--",
       zone: band === "iot" || inferred.zone === "iot" ? "iot" : "internal",
       band,

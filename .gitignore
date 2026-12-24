@@ -23,6 +23,7 @@ bluetooth-aliases.json
 /agent/site.json
 auth.json
 ac100.json
+cameras.txt
 /aliases.json
 /client-models.json
 floorplan-layout.json
