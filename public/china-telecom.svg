@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-  <defs>
-    <linearGradient id="ct-blue-main" x1="36" y1="24" x2="216" y2="224" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0095FF"/>
-      <stop offset="52%" stop-color="#0066D6"/>
-      <stop offset="100%" stop-color="#0047A8"/>
-    </linearGradient>
-    <linearGradient id="ct-blue-ribbon" x1="20" y1="108" x2="236" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#004CB0"/>
-      <stop offset="48%" stop-color="#0084F4"/>
-      <stop offset="100%" stop-color="#19A8FF"/>
-    </linearGradient>
-  </defs>
-  <!-- Horizontal sweeping C-wave ribbon -->
-  <path fill="url(#ct-blue-ribbon)" d="M90 31C56 40 20 68 20 96C20 120 52 134 98 128C152 121 236 90 236 47C236 25 210 14 172 15C192 24 202 36 196 50C188 70 140 94 96 97C68 99 54 90 56 76C58 61 73 46 92 38L90 31Z"/>
-  <!-- Vertical calligraphic hook ribbon -->
-  <path fill="url(#ct-blue-main)" d="M164 47C158 26 144 16 128 17C108 18 92 42 86 82C80 124 84 174 96 204C106 226 128 232 148 218C164 206 174 182 178 148L158 146C153 172 145 188 135 191C124 194 118 180 116 154C114 125 117 85 124 62C129 45 137 39 144 43C149 46 152 51 155 55L164 47Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 256 256"><defs><linearGradient id="ct-blue-main" x1="36" x2="216" y1="24" y2="224" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0095FF"/><stop offset="52%" stop-color="#0066D6"/><stop offset="100%" stop-color="#0047A8"/></linearGradient><linearGradient id="ct-blue-ribbon" x1="20" x2="236" y1="108" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#004CB0"/><stop offset="48%" stop-color="#0084F4"/><stop offset="100%" stop-color="#19A8FF"/></linearGradient></defs><path fill="url(#ct-blue-ribbon)" d="M90 31C56 40 20 68 20 96C20 120 52 134 98 128C152 121 236 90 236 47C236 25 210 14 172 15C192 24 202 36 196 50C188 70 140 94 96 97C68 99 54 90 56 76C58 61 73 46 92 38L90 31Z"/><path fill="url(#ct-blue-main)" d="M164 47C158 26 144 16 128 17C108 18 92 42 86 82C80 124 84 174 96 204C106 226 128 232 148 218C164 206 174 182 178 148L158 146C153 172 145 188 135 191C124 194 118 180 116 154C114 125 117 85 124 62C129 45 137 39 144 43C149 46 152 51 155 55L164 47Z"/></svg>

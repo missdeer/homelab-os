@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="hlBlue" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0D7BFF" />
-      <stop offset="100%" stop-color="#0055D4" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#hlBlue)" />
-  <rect x="14.5" y="15" width="9.5" height="34" rx="2.2" fill="#FFFFFF" />
-  <rect x="40" y="15" width="9.5" height="22" rx="2.2" fill="#FFFFFF" />
-  <rect x="27.2" y="27.5" width="9.6" height="9.5" rx="2.2" fill="#FFFFFF" />
-  <rect x="27.2" y="40.5" width="22.3" height="8.5" rx="2.2" fill="#FFFFFF" fill-opacity="0.72" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 64 64"><defs><linearGradient id="hlBlue" x1="4" x2="60" y1="4" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0D7BFF"/><stop offset="100%" stop-color="#0055D4"/></linearGradient></defs><rect width="64" height="64" fill="url(#hlBlue)" rx="16"/><rect width="9.5" height="34" x="14.5" y="15" fill="#FFF" rx="2.2"/><rect width="9.5" height="22" x="40" y="15" fill="#FFF" rx="2.2"/><rect width="9.6" height="9.5" x="27.2" y="27.5" fill="#FFF" rx="2.2"/><rect width="22.3" height="8.5" x="27.2" y="40.5" fill="#FFF" fill-opacity=".72" rx="2.2"/></svg>
